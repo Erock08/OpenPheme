@@ -8,12 +8,27 @@ Benannt nach **Pheme**, der griechischen Göttin des Gerüchts und der Nachricht
 
 ---
 
-## Features
+## ✨ Features (v0.2)
 
+### Nachrichten
 - 🌍 **Echtzeit-Suche** über die GDELT 2.1 Doc-API (250 000+ Quellen weltweit)
+- 🔎 **Filter** nach Sprache, Land, Sortierung (Datum / Relevanz) und **Quelle** (DE-Qualitätspresse, Int. Quality, eigene Domain-Liste)
+- 📈 **Timeline-Diagramm** — Artikelvolumen pro Tag als Bauhaus-Balkenchart
+- 🌡️ **Aggregierter Sentiment-Badge** über der Trefferliste (via GDELT `timelinetone`)
+- 🖼️ **Bildvorschau** auf Karten — GDELT-`socialimage` mit Bauhaus-Crop
+- 🧭 **Themen-Detailseiten** mit eigenen URL-Routen (`#/topic/klima` etc.)
+
+### Aktien
+- 📊 **Stocks-Reiter** mit Live-Indizes (S&P, Nasdaq, Dow, DAX, Nikkei, FTSE)
+- 📉 **Interaktives Chart** mit Range-Tabs (1D / 5D / 1M / 3M / 1Y / ALL)
+- 👀 **Watchlist** mit 8 Aktien — Klick wechselt den Chart
+- 📰 **Marktnachrichten** zur ausgewählten Aktie, live aus GDELT
+
+### UX
+- 🌐 **5 UI-Sprachen** — Deutsch, Englisch, Französisch, Spanisch, Japanisch (LangPicker im Header)
+- ⌨️ **Tastatur-Shortcuts** — `/` fokussiert Suche, `g h` Home, `g s` Stocks, `Esc` schließt
 - 🎨 **Bauhaus-Editorial-Design** — Instrument Serif + Space Grotesk + JetBrains Mono, harte Schatten, keine abgerundeten Ecken
-- 🔎 **Filter** nach Sprache, Land und Sortierung (Datum / Relevanz)
-- ⚡ **Skeleton-Loading-States** + Empty-State-Illustration für leere Treffer
+- ⚡ **Skeleton-Loading-States** + „Off-Air"-Empty-State-Illustration
 - 🛡️ **Kein Tracking, keine Cookies, keine Werbung**
 - 🧩 **MIT-lizenziert** — beliebig self-hostbar und forkbar
 
@@ -23,12 +38,14 @@ Benannt nach **Pheme**, der griechischen Göttin des Gerüchts und der Nachricht
 - **Tailwind CSS 3** (Bauhaus-Palette als CSS-Variablen austauschbar)
 - **Axios** für API-Anfragen
 - **Lucide React** für Icons
+- **Keine externe Routing-Bibliothek** — minimaler Hash-Router
+- **Keine i18n-Bibliothek** — eigener React-Context mit localStorage-Persistenz
 
 ## Schnellstart
 
 ```bash
-git clone https://github.com/Erock08/openpheme.git
-cd openpheme
+git clone https://github.com/Erock08/OpenPheme.git
+cd OpenPheme
 npm install
 npm run dev
 ```
@@ -42,32 +59,42 @@ npm run build      # erzeugt dist/
 npm run preview    # bedient dist/ lokal zum Testen
 ```
 
+## Tastatur-Shortcuts
+
+| Taste | Aktion |
+| --- | --- |
+| `/` | Suche fokussieren |
+| `Esc` | Suchfeld leeren / Modal schließen |
+| `g h` | Zur Startseite |
+| `g s` | Zum Aktien-Bereich |
+
+## URL-Routen
+
+| Hash | Seite |
+| --- | --- |
+| `#/` oder leer | Startseite mit Hero |
+| `#/search?q=…` | Suchergebnisse |
+| `#/topic/<id>` | Themen-Detailseite (`klima`, `tech`, `politics`, …) |
+| `#/stocks` | Aktien-Reiter |
+| `#/about` | Manifest auf der Startseite |
+
 ## Projektstruktur
 
 ```
 openpheme/
 ├── public/                  # statische Assets (Favicon)
 ├── src/
-│   ├── components/          # alle UI-Komponenten
-│   │   ├── ArticleCard.jsx
-│   │   ├── EmptyState.jsx
-│   │   ├── ErrorState.jsx
-│   │   ├── FilterBar.jsx
-│   │   ├── Footer.jsx
-│   │   ├── Header.jsx
-│   │   ├── Manifesto.jsx
-│   │   ├── PhemeLogo.jsx
-│   │   ├── ResultsCount.jsx
-│   │   ├── SearchBar.jsx
-│   │   ├── SkeletonCard.jsx
-│   │   ├── Ticker.jsx
-│   │   └── TopicChips.jsx
-│   ├── hooks/
-│   │   └── useGdelt.js      # Lade-/Fehler-/Datenzustand
+│   ├── components/          # alle UI-Komponenten (Header, SearchBar, Cards …)
+│   ├── screens/             # HomeScreen, ResultsScreen, StocksScreen
+│   ├── i18n/                # Sprach-Wörterbücher + LangProvider
+│   ├── router/              # minimaler Hash-Router
+│   ├── hooks/               # useGdelt, useTimeline, useToneSummary, useKeyboardShortcuts
 │   ├── services/
-│   │   └── gdelt.js         # GDELT-API-Client + Normalisierung
-│   ├── App.jsx              # Layout, Routing zwischen Home und Ergebnissen
-│   ├── index.css            # Tailwind-Direktiven + CSS-Variablen + Animationen
+│   │   └── gdelt.js         # GDELT-API-Client (artlist + timelinevol + timelinetone)
+│   ├── data/
+│   │   └── stocks.js        # Indizes, Watchlist, pseudo-Walk
+│   ├── App.jsx              # Layout + Router + globale Shortcuts
+│   ├── index.css            # Tailwind + CSS-Variablen + Animationen
 │   └── main.jsx
 ├── index.html
 ├── tailwind.config.js
@@ -79,11 +106,16 @@ openpheme/
 
 OpenPheme spricht die [GDELT Doc 2.1 API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/) direkt aus dem Browser — kein eigenes Backend erforderlich.
 
+Genutzte Modi:
+- `mode=artlist` — Artikelliste mit Domain, Land, Datum, Bild
+- `mode=timelinevol` — Artikelvolumen pro Tag (für das Bauhaus-Balkenchart)
+- `mode=timelinetone` — durchschnittliche Tonalität (für den Sentiment-Badge)
+
 Beispielanfrage:
 
 ```
 https://api.gdeltproject.org/api/v2/doc/doc
-  ?query=klima
+  ?query=klima (domain:spiegel.de OR domain:zeit.de)
   &mode=artlist
   &format=json
   &maxrecords=25
@@ -117,5 +149,3 @@ Pull Requests willkommen! Siehe [ROADMAP.md](ROADMAP.md) für geplante Features.
 ## Credits
 
 - Daten: [GDELT Project](https://www.gdeltproject.org/)
-- Design: Bauhaus-Editorial, entstanden in Claude Design
-- Logo: drei Mappen (Archiv) + klassische Herold-Trompete (Pheme)

@@ -1,18 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { searchArticles } from '../services/gdelt.js'
+import {
+  searchArticles,
+  fetchTimeline,
+  fetchToneSummary,
+} from '../services/gdelt.js'
 
 /**
- * useGdelt — kapselt Ladezustand, Fehlerzustand und Trefferliste der GDELT-Suche.
- *
- * Wechselt query, sort oder filter, wird automatisch nachgeladen.
- * Eine erneute Anfrage bricht den vorherigen Request ab.
+ * useGdelt — Hauptsuche.
+ * Kapselt Lade-/Fehler-/Datenzustand und bricht Race-Conditions ab.
  */
-export function useGdelt({ query, sort, sourceLang, sourceCountry } = {}) {
+export function useGdelt({
+  query,
+  sort,
+  sourceLang,
+  sourceCountry,
+  domains,
+} = {}) {
   const [articles, setArticles] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
-  // Zähler, um Race-Conditions bei schnellen Tastenanschlägen zu vermeiden.
   const requestId = useRef(0)
+
+  // domains-Objekt als String stabilisieren, sonst feuert jeder Render neu.
+  const domainsKey = domains ? JSON.stringify(domains) : ''
 
   const runSearch = useCallback(async () => {
     const cleaned = (query || '').trim()
@@ -33,8 +43,8 @@ export function useGdelt({ query, sort, sourceLang, sourceCountry } = {}) {
         sort,
         sourceLang,
         sourceCountry,
+        domains,
       })
-      // Nur die jüngste Anfrage darf das Ergebnis schreiben.
       if (currentId !== requestId.current) return
       setArticles(result)
     } catch (err) {
@@ -44,11 +54,80 @@ export function useGdelt({ query, sort, sourceLang, sourceCountry } = {}) {
     } finally {
       if (currentId === requestId.current) setLoading(false)
     }
-  }, [query, sort, sourceLang, sourceCountry])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, sort, sourceLang, sourceCountry, domainsKey])
 
   useEffect(() => {
     runSearch()
   }, [runSearch])
 
   return { articles, loading, error, retry: runSearch }
+}
+
+/**
+ * useTimeline — lädt Artikelvolumen pro Tag für den Bauhaus-Balkenchart.
+ */
+export function useTimeline({ query, sourceLang, sourceCountry, domains, enabled = true } = {}) {
+  const [data, setData] = useState([])
+  const [loading, setLoading] = useState(false)
+  const requestId = useRef(0)
+  const domainsKey = domains ? JSON.stringify(domains) : ''
+
+  useEffect(() => {
+    if (!enabled || !query?.trim()) {
+      setData([])
+      return
+    }
+    const currentId = ++requestId.current
+    setLoading(true)
+    fetchTimeline({ query, sourceLang, sourceCountry, domains })
+      .then((points) => {
+        if (currentId !== requestId.current) return
+        setData(points)
+      })
+      .catch(() => {
+        if (currentId !== requestId.current) return
+        setData([])
+      })
+      .finally(() => {
+        if (currentId === requestId.current) setLoading(false)
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, sourceLang, sourceCountry, domainsKey, enabled])
+
+  return { data, loading }
+}
+
+/**
+ * useToneSummary — aggregierte Tonalität als Sentiment-Badge.
+ */
+export function useToneSummary({ query, sourceLang, sourceCountry, domains, enabled = true } = {}) {
+  const [summary, setSummary] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const requestId = useRef(0)
+  const domainsKey = domains ? JSON.stringify(domains) : ''
+
+  useEffect(() => {
+    if (!enabled || !query?.trim()) {
+      setSummary(null)
+      return
+    }
+    const currentId = ++requestId.current
+    setLoading(true)
+    fetchToneSummary({ query, sourceLang, sourceCountry, domains })
+      .then((result) => {
+        if (currentId !== requestId.current) return
+        setSummary(result)
+      })
+      .catch(() => {
+        if (currentId !== requestId.current) return
+        setSummary(null)
+      })
+      .finally(() => {
+        if (currentId === requestId.current) setLoading(false)
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, sourceLang, sourceCountry, domainsKey, enabled])
+
+  return { summary, loading }
 }

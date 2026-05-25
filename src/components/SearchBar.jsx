@@ -1,17 +1,21 @@
-import { useEffect, useRef } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import { Search, ArrowRight, X } from 'lucide-react'
+import { useT } from '../i18n/LangProvider.jsx'
 
-// Editoriale Suchleiste mit blauem Icon-Block links und ink-farbenem Submit rechts.
-// `hero` skaliert das Eingabefeld für die Startseite hoch (Hero-Höhe 84 vs. 56).
-export default function SearchBar({
-  value,
-  onChange,
-  onSubmit,
-  hero = true,
-  autoFocus = true,
-  placeholder,
-}) {
+// SearchBar mit forwardRef — Parent kann jederzeit `.focus()` aufrufen
+// (z. B. via Keyboard-Shortcut `/`).
+const SearchBar = forwardRef(function SearchBar(
+  { value, onChange, onSubmit, hero = true, autoFocus = true, placeholder },
+  ref,
+) {
+  const t = useT()
   const inputRef = useRef(null)
+
+  // Setzt nur die `focus`-Methode nach außen frei, nichts Weiteres.
+  useImperativeHandle(ref, () => ({
+    focus: () => inputRef.current?.focus(),
+    blur: () => inputRef.current?.blur(),
+  }), [])
 
   useEffect(() => {
     if (autoFocus && inputRef.current) inputRef.current.focus()
@@ -26,12 +30,14 @@ export default function SearchBar({
     onSubmit(value)
   }
 
+  const placeholderText =
+    placeholder ?? (hero ? t.searchHeroPlaceholder : t.searchRefinePlaceholder)
+
   return (
     <form
       onSubmit={handleSubmit}
       className="flex items-center border-y-[1.5px] border-ink bg-transparent relative"
     >
-      {/* Blauer Such-Icon-Block — Bauhaus-Akzent links */}
       <span
         className={`flex items-center justify-center bg-blue text-white border-r-[1.5px] border-ink ${iconBoxClass} ${heightClass}`}
       >
@@ -43,7 +49,7 @@ export default function SearchBar({
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder || 'Durchsuche jede Redaktion der Welt…'}
+        placeholder={placeholderText}
         className={`flex-1 min-w-0 border-0 outline-none bg-transparent font-serif ${inputFontClass} ${heightClass} px-5 sm:px-6 text-ink tracking-[-0.5px] placeholder:text-muted-2`}
       />
 
@@ -65,9 +71,11 @@ export default function SearchBar({
         type="submit"
         className={`flex items-center gap-2.5 px-5 sm:px-6 ${heightClass} bg-ink text-paper font-mono font-medium ${hero ? 'text-[14px]' : 'text-[13px]'} tracking-[1.2px] uppercase border-l-[1.5px] border-ink cursor-pointer`}
       >
-        <span className="hidden sm:inline">suchen</span>
+        <span className="hidden sm:inline">{t.nav.news === 'nachrichten' ? 'suchen' : 'search'}</span>
         <ArrowRight size={hero ? 20 : 16} />
       </button>
     </form>
   )
-}
+})
+
+export default SearchBar

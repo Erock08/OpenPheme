@@ -1,30 +1,19 @@
-// Drei-Spalten-Manifest unter dem Hero — fixiert die Markenwerte.
-const CELLS = [
-  {
-    n: '01',
-    title: 'Kein Algorithmus',
-    body: 'Keine Personalisierung, keine Engagement-Schleifen. Du stellst eine Frage, der Index liefert die Antwort.',
-    accent: 'blue',
-  },
-  {
-    n: '02',
-    title: 'Keine Werbung',
-    body: 'OpenPheme läuft auf der öffentlichen GDELT-API. Es gibt nichts zu verkaufen — und nichts ist käuflich.',
-    accent: 'red',
-  },
-  {
-    n: '03',
-    title: 'Kein Geheimnis',
-    body: 'Jede Anfrage, jeder Filter und jede Zeile Quellcode liegt offen auf GitHub.',
-    accent: 'yellow',
-  },
-]
+import { useT } from '../i18n/LangProvider.jsx'
 
-export default function Manifesto() {
+export default function Manifesto({ id }) {
+  const t = useT()
+  const cells = [
+    { n: '01', title: t.manifestoTitle1, body: t.manifestoBody1, accent: 'blue' },
+    { n: '02', title: t.manifestoTitle2, body: t.manifestoBody2, accent: 'red' },
+    { n: '03', title: t.manifestoTitle3, body: t.manifestoBody3, accent: 'yellow' },
+  ]
   return (
-    <section className="mx-auto max-w-[1440px] mt-[60px] mb-20 px-7 grid grid-cols-1 md:grid-cols-3 border-y-[1.5px] border-ink">
-      {CELLS.map((c, i) => (
-        <Cell key={c.n} {...c} last={i === CELLS.length - 1} />
+    <section
+      id={id}
+      className="mx-auto max-w-[1440px] mt-[60px] mb-20 px-7 grid grid-cols-1 md:grid-cols-3 border-y-[1.5px] border-ink scroll-mt-24"
+    >
+      {cells.map((c, i) => (
+        <Cell key={c.n} {...c} last={i === cells.length - 1} />
       ))}
     </section>
   )
@@ -34,14 +23,8 @@ function Cell({ n, title, body, accent, last }) {
   const bgClass = { blue: 'bg-blue', red: 'bg-red', yellow: 'bg-yellow' }[accent]
   const fgClass = accent === 'yellow' ? 'text-ink' : 'text-white'
   return (
-    <div
-      className={`relative min-h-[240px] flex flex-col p-[36px_32px_32px] ${
-        last ? '' : 'md:border-r-[1.5px] md:border-ink border-b-[1.5px] md:border-b-0 border-ink'
-      }`}
-    >
-      <div
-        className={`absolute top-0 right-0 w-14 h-14 flex items-center justify-center font-mono text-[13px] font-semibold tracking-[0.5px] border-l-[1.5px] border-b-[1.5px] border-ink ${bgClass} ${fgClass}`}
-      >
+    <div className={`relative min-h-[240px] flex flex-col p-[36px_32px_32px] ${last ? '' : 'md:border-r-[1.5px] md:border-ink border-b-[1.5px] md:border-b-0 border-ink'}`}>
+      <div className={`absolute top-0 right-0 w-14 h-14 flex items-center justify-center font-mono text-[13px] font-semibold tracking-[0.5px] border-l-[1.5px] border-b-[1.5px] border-ink ${bgClass} ${fgClass}`}>
         {n}
       </div>
       <h3 className="font-serif text-[38px] leading-none tracking-[-0.6px] text-ink m-0">
