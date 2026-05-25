@@ -1,0 +1,126 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------------------------------------------
+   Bauhaus-Farbpalette als CSS-Variablen.
+   Über das :root-Schema lässt sich das gesamte Farbschema später
+   austauschen, ohne Komponenten anfassen zu müssen.
+------------------------------------------------------------------ */
+:root {
+  --blue: #2347E5;
+  --blue-ink: #1734B8;
+  --red: #E63946;
+  --yellow: #F4C430;
+  --cream: #F4EFE6;
+  --paper: #FAF7EF;
+  --ink: #0A0A0A;
+  --ink-2: #1A1A1A;
+  --muted: #6B6864;
+  --muted-2: #8E8B85;
+  --line: rgba(10, 10, 10, .12);
+  --line-strong: rgba(10, 10, 10, .85);
+  --pos: #167C4E;
+  --neu: #6B6864;
+  --neg: #C42B3A;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100vh;
+  }
+  ::selection {
+    background: var(--blue);
+    color: #fff;
+  }
+  input {
+    caret-color: var(--blue);
+  }
+}
+
+@layer components {
+  /* Karten-Hover: Anhebung + harter Bauhaus-Schatten */
+  .pheme-card {
+    transition:
+      transform 0.22s cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 0.22s cubic-bezier(0.2, 0.7, 0.2, 1),
+      border-color 0.2s;
+  }
+  .pheme-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+
+  /* Topic-Chips: subtiler Hover-Lift */
+  .pheme-chip {
+    transition:
+      background 0.15s,
+      color 0.15s,
+      border-color 0.15s,
+      transform 0.15s;
+  }
+  .pheme-chip:hover {
+    transform: translateY(-1px);
+  }
+
+  /* Schimmer-Animation für Skeleton-Karten */
+  .pheme-skeleton {
+    background: linear-gradient(
+      90deg,
+      rgba(10, 10, 10, 0.06) 0%,
+      rgba(10, 10, 10, 0.12) 50%,
+      rgba(10, 10, 10, 0.06) 100%
+    );
+    background-size: 800px 100%;
+    animation: pheme-shimmer 1.4s linear infinite;
+  }
+
+  /* Native Select-Pfeil ausblenden, eigener Pfeil via Hintergrundbild */
+  .pheme-select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='%230A0A0A' stroke-width='1.5' fill='none'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right center;
+  }
+}
+
+@keyframes pheme-shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+/* Endlos-Lauftext für den Live-Ticker */
+@keyframes pheme-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+.pheme-marquee-track {
+  animation: pheme-marquee 40s linear infinite;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
