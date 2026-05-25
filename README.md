@@ -54,10 +54,30 @@ Dev-Server läuft danach auf [http://localhost:5173](http://localhost:5173).
 
 ### Produktions-Build
 
+Der Build benötigt **Node 18, 20 oder 22** — Node 23 und 24 hängen aktuell
+bei Vite + Rollup in der Transform-Phase ([bekanntes Issue](https://github.com/vitejs/vite/issues)).
+
+**Mit nvm (empfohlen):**
+
 ```bash
-npm run build      # erzeugt dist/
-npm run preview    # bedient dist/ lokal zum Testen
+nvm install 22       # einmalig
+nvm use              # liest .nvmrc → Node 22
+npm install          # Dependencies für Node 22 neu auflösen
+npm run build        # erzeugt dist/
+npm run preview      # bedient dist/ lokal zum Testen
 ```
+
+**Ohne nvm, mit Homebrew:**
+
+```bash
+brew install node@22
+export PATH="/opt/homebrew/opt/node@22/bin:$PATH"
+npm install
+npm run build
+```
+
+Der gebaute `dist/`-Ordner lädt im Browser 3–5× schneller als der Dev-Server,
+weil Vite alle Module bundlet, minifiziert und tree-shaked.
 
 ## Tastatur-Shortcuts
 
