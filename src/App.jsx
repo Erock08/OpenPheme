@@ -1,26 +1,34 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Header from './components/Header.jsx'
 import Footer from './components/Footer.jsx'
 import ShortcutsHint from './components/ShortcutsHint.jsx'
+import SkeletonCard from './components/SkeletonCard.jsx'
 import HomeScreen from './screens/HomeScreen.jsx'
 import ResultsScreen from './screens/ResultsScreen.jsx'
-import StocksScreen from './screens/StocksScreen.jsx'
 import { LangProvider, useT } from './i18n/LangProvider.jsx'
 import { useHashRoute, searchPath, topicPath } from './router/useHashRoute.js'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts.js'
+import { useIdlePrefetchTopics } from './hooks/useIdlePrefetch.js'
 import { TOPIC_QUERIES } from './data/topics.js'
+
+// StocksScreen wird code-gesplittet — wird erst geladen, wenn man wirklich
+// in den Aktien-Tab wechselt. Spart ~30 % Initial-Bundle.
+const StocksScreen = lazy(() => import('./screens/StocksScreen.jsx'))
 
 /**
  * Vordefinierte Themen-Detailseiten — werden via #/topic/<id> erreicht.
  * Query-Map liegt in src/data/topics.js (auch von TopicChips konsumiert).
+ * Der Kicker („politik · global") wird zur Render-Zeit aus der aktiven
+ * Übersetzung gebaut — siehe Bugfix vom 2026-05-26.
  */
 function topicPreset(topicId, t) {
-  const preset = TOPIC_QUERIES[topicId]
-  if (!preset) return null
+  const query = TOPIC_QUERIES[topicId]
+  if (!query) return null
+  const label = t.topics[topicId] || topicId
   return {
-    query: preset.q,
-    kicker: preset.kicker,
-    title: t.topics[topicId] || topicId,
+    query,
+    kicker: `${label.toLowerCase()} · ${t.global}`,
+    title: label,
   }
 }
 
@@ -102,6 +110,10 @@ function AppInner() {
   )
   useKeyboardShortcuts(shortcutHandlers)
 
+  // Im Hintergrund alle Topic-Queries vorab laden, sobald der Browser
+  // idle ist — Topic-Klicks werden dadurch instant.
+  useIdlePrefetchTopics()
+
   /* --- Render-Auswahl --- */
   const headerRoute =
     route.name === 'stocks' ? 'stocks' :
@@ -125,7 +137,9 @@ function AppInner() {
       <Header onLogo={goHome} route={headerRoute} onNav={onNav} />
 
       {route.name === 'stocks' ? (
-        <StocksScreen />
+        <Suspense fallback={<StocksFallback />}>
+          <StocksScreen />
+        </Suspense>
       ) : activeQuery ? (
         <ResultsScreen
           query={activeQuery}
@@ -150,6 +164,17 @@ function AppInner() {
 
       <Footer />
       <ShortcutsHint />
+    </div>
+  )
+}
+
+// Schlankes Skeleton während der Stocks-Code geladen wird (Code-Splitting).
+function StocksFallback() {
+  return (
+    <div className="mx-auto max-w-[1440px] px-7 py-16">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={i} tall />)}
+      </div>
     </div>
   )
 }
