@@ -10,7 +10,7 @@ export default function EmptyState({ query, onTry }) {
         </div>
         <h2 className="font-serif text-[48px] sm:text-[72px] leading-[0.95] tracking-[-1.5px] text-ink m-0">
           {t.emptyTitle}{' '}
-          <em className="italic text-blue">„{query}"</em>.
+          <em className="italic text-blue">&bdquo;{query}&ldquo;</em>.
         </h2>
         <p className="mt-5 text-[17px] leading-[1.55] text-ink-2 max-w-[480px]">
           {t.emptyBody}

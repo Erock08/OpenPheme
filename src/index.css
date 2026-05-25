@@ -4,25 +4,51 @@
 
 /* ------------------------------------------------------------------
    Bauhaus-Farbpalette als CSS-Variablen.
-   Über das :root-Schema lässt sich das gesamte Farbschema später
-   austauschen, ohne Komponenten anfassen zu müssen.
+
+   Es gibt jedes Token in zwei Varianten:
+     1. `--x-rgb` als space-separated RGB-Tupel — wird in
+        tailwind.config.js als `rgb(var(--x-rgb) / <alpha-value>)`
+        eingebunden, damit Alpha-Modifier wie `bg-ink/70` funktionieren.
+     2. `--x` als fertige `rgb(...)`-Farbe — direkt in inline-styles
+        und SVG-Attributen verwendbar (`fill="var(--ink)"`).
+
+   Palette austauschen → nur die RGB-Tupel in :root ändern. Der Rest
+   ergibt sich automatisch.
 ------------------------------------------------------------------ */
 :root {
-  --blue: #2347E5;
-  --blue-ink: #1734B8;
-  --red: #E63946;
-  --yellow: #F4C430;
-  --cream: #F4EFE6;
-  --paper: #FAF7EF;
-  --ink: #0A0A0A;
-  --ink-2: #1A1A1A;
-  --muted: #6B6864;
-  --muted-2: #8E8B85;
-  --line: rgba(10, 10, 10, .12);
-  --line-strong: rgba(10, 10, 10, .85);
-  --pos: #167C4E;
-  --neu: #6B6864;
-  --neg: #C42B3A;
+  /* RGB-Tupel (für Tailwind) */
+  --blue-rgb: 35 71 229;        /* #2347E5 */
+  --blue-ink-rgb: 23 52 184;    /* #1734B8 */
+  --red-rgb: 230 57 70;         /* #E63946 */
+  --yellow-rgb: 244 196 48;     /* #F4C430 */
+  --cream-rgb: 244 239 230;     /* #F4EFE6 */
+  --paper-rgb: 250 247 239;     /* #FAF7EF */
+  --ink-rgb: 10 10 10;          /* #0A0A0A */
+  --ink-2-rgb: 26 26 26;        /* #1A1A1A */
+  --muted-rgb: 107 104 100;     /* #6B6864 */
+  --muted-2-rgb: 142 139 133;   /* #8E8B85 */
+  --pos-rgb: 22 124 78;         /* #167C4E */
+  --neu-rgb: 107 104 100;       /* #6B6864 */
+  --neg-rgb: 196 43 58;         /* #C42B3A */
+
+  /* Fertige Farben (für inline styles + SVG) */
+  --blue: rgb(var(--blue-rgb));
+  --blue-ink: rgb(var(--blue-ink-rgb));
+  --red: rgb(var(--red-rgb));
+  --yellow: rgb(var(--yellow-rgb));
+  --cream: rgb(var(--cream-rgb));
+  --paper: rgb(var(--paper-rgb));
+  --ink: rgb(var(--ink-rgb));
+  --ink-2: rgb(var(--ink-2-rgb));
+  --muted: rgb(var(--muted-rgb));
+  --muted-2: rgb(var(--muted-2-rgb));
+  --pos: rgb(var(--pos-rgb));
+  --neu: rgb(var(--neu-rgb));
+  --neg: rgb(var(--neg-rgb));
+
+  /* Linien + Konturen */
+  --line: rgb(var(--ink-rgb) / 0.12);
+  --line-strong: rgb(var(--ink-rgb) / 0.85);
 }
 
 @layer base {
@@ -77,9 +103,9 @@
   .pheme-skeleton {
     background: linear-gradient(
       90deg,
-      rgba(10, 10, 10, 0.06) 0%,
-      rgba(10, 10, 10, 0.12) 50%,
-      rgba(10, 10, 10, 0.06) 100%
+      rgb(var(--ink-rgb) / 0.06) 0%,
+      rgb(var(--ink-rgb) / 0.12) 50%,
+      rgb(var(--ink-rgb) / 0.06) 100%
     );
     background-size: 800px 100%;
     animation: pheme-shimmer 1.4s linear infinite;

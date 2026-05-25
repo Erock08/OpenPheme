@@ -5,6 +5,7 @@ import ShortcutsHint from './components/ShortcutsHint.jsx'
 import SkeletonCard from './components/SkeletonCard.jsx'
 import HomeScreen from './screens/HomeScreen.jsx'
 import ResultsScreen from './screens/ResultsScreen.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { LangProvider, useT } from './i18n/LangProvider.jsx'
 import { useHashRoute, searchPath, topicPath } from './router/useHashRoute.js'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts.js'
@@ -48,6 +49,8 @@ function AppInner() {
   })
 
   // Beim Routen-Wechsel die Eingabe synchron halten.
+  // `t` ist als Dep dabei, damit Sprachwechsel auf einer Topic-Seite
+  // den (übersetzten) Query-Text korrekt aktualisiert.
   useEffect(() => {
     if (route.name === 'search') {
       setInput(route.query || '')
@@ -58,7 +61,7 @@ function AppInner() {
       setInput('')
     }
     window.scrollTo({ top: 0 })
-  }, [route.name, route.query, route.topic])
+  }, [route.name, route.query, route.topic, t])
 
   /* --- Navigation-Helfer --- */
   const submit = useCallback(
@@ -181,8 +184,10 @@ function StocksFallback() {
 
 export default function App() {
   return (
-    <LangProvider>
-      <AppInner />
-    </LangProvider>
+    <ErrorBoundary>
+      <LangProvider>
+        <AppInner />
+      </LangProvider>
+    </ErrorBoundary>
   )
 }
