@@ -1,6 +1,10 @@
 // Topic-IDs + zugehörige GDELT-Queries für die Themen-Detailseiten.
-// Werden sowohl von TopicChips (Hover-Prefetch) als auch von App.jsx
-// (Route-Resolution) konsumiert.
+// Die Queries selbst bleiben in Englisch — GDELT findet damit auch
+// internationale Quellen am zuverlässigsten.
+//
+// Der Kicker („politik · global") wird zur Render-Zeit aus der aktiven
+// Übersetzung gebaut (siehe App.jsx::topicPreset), damit er sich
+// korrekt mit der Sprache ändert.
 
 export const TOPIC_IDS = [
   'politics', 'technology', 'climate', 'economy',
@@ -8,12 +12,12 @@ export const TOPIC_IDS = [
 ]
 
 export const TOPIC_QUERIES = {
-  politics:   { q: 'politics OR election OR parliament', kicker: 'politik · global' },
-  technology: { q: 'technology OR AI OR semiconductor',  kicker: 'technologie · global' },
-  climate:    { q: 'climate OR emissions OR renewable',  kicker: 'klima · global' },
-  economy:    { q: 'economy OR inflation OR markets',    kicker: 'wirtschaft · global' },
-  health:     { q: 'health OR pandemic OR vaccine',      kicker: 'gesundheit · global' },
-  science:    { q: 'science OR research OR discovery',   kicker: 'wissenschaft · global' },
-  culture:    { q: 'culture OR film OR literature',      kicker: 'kultur · global' },
-  conflict:   { q: 'conflict OR war OR ceasefire',       kicker: 'konflikt · global' },
+  politics:   'politics OR election OR parliament',
+  technology: 'technology OR AI OR semiconductor',
+  climate:    'climate OR emissions OR renewable',
+  economy:    'economy OR inflation OR markets',
+  health:     'health OR pandemic OR vaccine',
+  science:    'science OR research OR discovery',
+  culture:    'culture OR film OR literature',
+  conflict:   'conflict OR war OR ceasefire',
 }

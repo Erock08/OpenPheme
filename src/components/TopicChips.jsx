@@ -11,11 +11,11 @@ export default function TopicChips({ onPick }) {
 
   function handleHover(topicId) {
     if (prefetched.current.has(topicId)) return
-    const preset = TOPIC_QUERIES[topicId]
-    if (!preset) return
+    const query = TOPIC_QUERIES[topicId]
+    if (!query) return
     prefetched.current.add(topicId)
     // Fire-and-forget — wenn der Nutzer klickt, ist der Cache warm.
-    prefetchArticles({ query: preset.q, sort: 'DateDesc' })
+    prefetchArticles({ query, sort: 'DateDesc' })
   }
 
   return (
