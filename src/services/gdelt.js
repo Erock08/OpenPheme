@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { loadAllFromIdb, saveToIdb, deleteFromIdb, clearIdb } from './idbCache.js'
 
 // Basis-URL der GDELT 2.1 Doc-API
 const GDELT_BASE = 'https://api.gdeltproject.org/api/v2/doc/doc'
@@ -9,25 +10,51 @@ const client = axios.create({
 })
 
 /* ------------------------------------------------------------------
-   In-Memory-Cache
+   Cache: In-Memory + IndexedDB-Persistenz
    ----------------------------------------------------------------- */
 
-const CACHE_TTL_MS = 5 * 60 * 1000 // 5 Minuten
+const CACHE_TTL_MS = 30 * 60 * 1000 // 30 Minuten — IDB überlebt Reloads, längere TTL sinnvoll
 const cache = new Map() // key → { value, expires }
+
+// Beim Modul-Laden den persistenten Cache asynchron hydratisieren.
+// Die Promise speichern wir, damit Hooks darauf warten können, falls nötig.
+let hydrationPromise = null
+export function hydrateCache() {
+  if (hydrationPromise) return hydrationPromise
+  hydrationPromise = loadAllFromIdb().then((entries) => {
+    const now = Date.now()
+    for (const e of entries) {
+      if (e.expires > now) {
+        cache.set(e.key, { value: e.value, expires: e.expires })
+      } else {
+        // abgelaufenen Eintrag im Hintergrund aufräumen
+        deleteFromIdb(e.key)
+      }
+    }
+  }).catch(() => {})
+  return hydrationPromise
+}
+
+// Direkt beim Import starten — fertig bis die erste Anfrage feuert.
+hydrateCache()
 
 function cacheGet(key) {
   const hit = cache.get(key)
   if (!hit) return null
   if (hit.expires < Date.now()) {
     cache.delete(key)
+    deleteFromIdb(key)
     return null
   }
   return hit.value
 }
 
 function cacheSet(key, value) {
-  cache.set(key, { value, expires: Date.now() + CACHE_TTL_MS })
-  // Soft-Limit: Cache nicht ins Endlose wachsen lassen.
+  const expires = Date.now() + CACHE_TTL_MS
+  cache.set(key, { value, expires })
+  // Persistieren — fire-and-forget, blockt die Antwort nicht.
+  saveToIdb(key, value, expires)
+  // Soft-Limit: Memory-Cache nicht ins Endlose wachsen lassen.
   if (cache.size > 100) {
     const firstKey = cache.keys().next().value
     cache.delete(firstKey)
@@ -90,7 +117,7 @@ function composeQuery(query, domains) {
 export async function searchArticles({
   query,
   sort = 'DateDesc',
-  maxRecords = 25,
+  maxRecords = 15,
   sourceLang,
   sourceCountry,
   timespan,
@@ -204,10 +231,20 @@ export async function fetchToneSummary({
 }
 
 /**
- * Cache leeren — z. B. nach einem manuellen „Aktualisieren"-Klick.
+ * Cache komplett leeren — Memory + IndexedDB.
+ * Wird z. B. nach einem manuellen „Aktualisieren"-Klick aufgerufen.
  */
 export function clearGdeltCache() {
   cache.clear()
+  clearIdb()
+}
+
+/**
+ * Schlanker Hilfsaufruf zum Vorab-Befüllen des Caches (Hover-Prefetch).
+ * Schluckt Fehler still — Prefetch ist eine Optimierung, kein Feature.
+ */
+export function prefetchArticles(opts) {
+  return searchArticles(opts).catch(() => {})
 }
 
 /* ------------------------------------------------------------------

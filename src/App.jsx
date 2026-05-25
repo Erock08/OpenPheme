@@ -8,22 +8,13 @@ import StocksScreen from './screens/StocksScreen.jsx'
 import { LangProvider, useT } from './i18n/LangProvider.jsx'
 import { useHashRoute, searchPath, topicPath } from './router/useHashRoute.js'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts.js'
+import { TOPIC_QUERIES } from './data/topics.js'
 
 /**
  * Vordefinierte Themen-Detailseiten — werden via #/topic/<id> erreicht.
- * Jedes Topic kommt mit eigener Query, Hero-Headline und Default-Filtern.
+ * Query-Map liegt in src/data/topics.js (auch von TopicChips konsumiert).
  */
 function topicPreset(topicId, t) {
-  const TOPIC_QUERIES = {
-    politics:   { q: 'politics OR election OR parliament', kicker: 'politik · global' },
-    technology: { q: 'technology OR AI OR semiconductor',  kicker: 'technologie · global' },
-    climate:    { q: 'climate OR emissions OR renewable',  kicker: 'klima · global' },
-    economy:    { q: 'economy OR inflation OR markets',    kicker: 'wirtschaft · global' },
-    health:     { q: 'health OR pandemic OR vaccine',      kicker: 'gesundheit · global' },
-    science:    { q: 'science OR research OR discovery',   kicker: 'wissenschaft · global' },
-    culture:    { q: 'culture OR film OR literature',      kicker: 'kultur · global' },
-    conflict:   { q: 'conflict OR war OR ceasefire',       kicker: 'konflikt · global' },
-  }
   const preset = TOPIC_QUERIES[topicId]
   if (!preset) return null
   return {
