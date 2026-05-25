@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { useT } from '../i18n/LangProvider.jsx'
 
@@ -107,7 +108,7 @@ function ImageHeader({ src, accentIndex, topic, onError }) {
   )
 }
 
-export default function ArticleCard({ article, index = 0 }) {
+function ArticleCard({ article, index = 0 }) {
   const t = useT()
   const accentIndex = index % 7
   // Jede dritte Karte (Muster 0, 3, 5) zeigt einen Akzent-Header.
@@ -178,3 +179,9 @@ export default function ArticleCard({ article, index = 0 }) {
     </a>
   )
 }
+
+// React.memo verhindert Re-Renders, wenn sich article und index nicht ändern —
+// z. B. bei Filterwechseln, die nur den Hook neu triggern.
+export default memo(ArticleCard, (prev, next) => {
+  return prev.article === next.article && prev.index === next.index
+})

@@ -9,6 +9,7 @@ import TimelineChart from '../components/TimelineChart.jsx'
 import ToneBadge from '../components/ToneBadge.jsx'
 import { useT } from '../i18n/LangProvider.jsx'
 import { useGdelt, useTimeline, useToneSummary } from '../hooks/useGdelt.js'
+import { useDebouncedValue } from '../hooks/useDebounce.js'
 import { resolveDomains } from '../components/SourceFilter.jsx'
 
 const GRID = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'
@@ -22,31 +23,42 @@ export default function ResultsScreen({
   updateFilters,
   onClear,
   searchRef,
-  topicHero, // optional: { title, kicker } für Themen-Detailseiten
+  topicHero,
 }) {
   const t = useT()
-  const domains = resolveDomains(filters.sourcePreset, filters.customDomains)
 
-  const { articles, loading, error, retry } = useGdelt({
+  // Filter werden mit 250 ms Verzögerung an die API durchgereicht — rapide
+  // Klicks (Land + Sortierung + Quelle hintereinander) coalescen so zu
+  // einer einzigen Anfrage statt drei separaten.
+  const debouncedFilters = useDebouncedValue(filters, 250)
+  const domains = resolveDomains(debouncedFilters.sourcePreset, debouncedFilters.customDomains)
+
+  const { articles, loading, refreshing, error, retry } = useGdelt({
     query,
-    sort: filters.sort,
-    sourceLang: filters.sourceLang || undefined,
-    sourceCountry: filters.sourceCountry || undefined,
+    sort: debouncedFilters.sort,
+    sourceLang: debouncedFilters.sourceLang || undefined,
+    sourceCountry: debouncedFilters.sourceCountry || undefined,
     domains,
   })
+
+  // Timeline + Tone erst aktivieren, wenn die Hauptanfrage fertig ist UND
+  // Treffer geliefert hat. Spart eine parallele Drittel-Anfrage zur GDELT-API
+  // und sorgt dafür, dass die Artikel-Cards sichtbar werden, ohne auf
+  // langsamere Aggregat-Endpunkte zu warten.
+  const secondaryReady = !loading && !error && articles.length > 0
   const { data: timeline } = useTimeline({
     query,
-    sourceLang: filters.sourceLang || undefined,
-    sourceCountry: filters.sourceCountry || undefined,
+    sourceLang: debouncedFilters.sourceLang || undefined,
+    sourceCountry: debouncedFilters.sourceCountry || undefined,
     domains,
-    enabled: !loading && !error && articles.length > 0,
+    enabled: secondaryReady,
   })
   const { summary: tone } = useToneSummary({
     query,
-    sourceLang: filters.sourceLang || undefined,
-    sourceCountry: filters.sourceCountry || undefined,
+    sourceLang: debouncedFilters.sourceLang || undefined,
+    sourceCountry: debouncedFilters.sourceCountry || undefined,
     domains,
-    enabled: !loading && !error && articles.length > 0,
+    enabled: secondaryReady,
   })
 
   return (
@@ -61,6 +73,14 @@ export default function ResultsScreen({
           </button>
           <span className="text-muted-2">·</span>
           <span>{topicHero?.kicker || `${t.results} · ${t.query} „${query}"`}</span>
+          {/* Subtiler Hinweis, dass im Hintergrund neu geladen wird —
+              ersetzt das vorherige Skeleton-Flash bei Filterwechseln. */}
+          {refreshing && (
+            <span className="ml-2 inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[1px] text-blue">
+              <span className="inline-block w-1.5 h-1.5 bg-blue rounded-full animate-pulse" />
+              {t.loading}
+            </span>
+          )}
         </div>
 
         {topicHero?.title && (
@@ -87,7 +107,7 @@ export default function ResultsScreen({
         customDomains={filters.customDomains}
         onChange={updateFilters}
         total={articles.length}
-        loading={loading}
+        loading={loading || refreshing}
       />
 
       <section className="mx-auto max-w-[1440px] px-7 pt-8 pb-10">
@@ -106,7 +126,9 @@ export default function ResultsScreen({
           />
         ) : (
           <>
-            {/* Timeline + Tone-Badge: Meta-Visualisierung über den Treffern */}
+            {/* Timeline + Tone-Badge: werden erst sichtbar, sobald die
+                sekundären Endpoints geliefert haben — Hauptinhalt erscheint
+                schon vorher. */}
             {(timeline.length > 0 || tone) && (
               <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-5 mb-7">
                 <div>{timeline.length > 0 && <TimelineChart data={timeline} />}</div>
