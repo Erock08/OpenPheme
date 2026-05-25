@@ -1,12 +1,22 @@
 import { Github } from 'lucide-react'
 import PhemeLogo from './PhemeLogo.jsx'
+import LangPicker from './LangPicker.jsx'
+import { useT } from '../i18n/LangProvider.jsx'
 
-// Repo-URL — zentral, damit Footer und Header dasselbe Ziel teilen.
-const REPO = 'https://github.com/Erock08/openpheme'
+// Zentrale Repo-URL für GitHub-Button.
+const REPO = 'https://github.com/Erock08/OpenPheme'
 
-// Sticky-Header mit Logo links und GitHub-Button rechts.
-// onLogo navigiert zurück zur Startseite, sobald eine Suche aktiv ist.
-export default function Header({ onLogo }) {
+// Sticky-Header mit Logo, Nav-Items (News/Stocks/About), LangPicker und GitHub-Button.
+// `route` markiert den aktiven Reiter optisch (blauer Unterstrich).
+export default function Header({ onLogo, route, onNav }) {
+  const t = useT()
+
+  const navItems = [
+    { id: 'home', label: t.nav.news },
+    { id: 'stocks', label: t.nav.stocks },
+    { id: 'about', label: t.nav.about },
+  ]
+
   return (
     <header className="sticky top-0 z-20 bg-paper border-b-[1.5px] border-ink">
       <div className="mx-auto max-w-[1440px] flex items-center justify-between gap-6 px-7 py-[18px]">
@@ -21,30 +31,42 @@ export default function Header({ onLogo }) {
           </span>
         </button>
 
-        <nav className="flex items-center gap-7">
-          <a
-            href={`${REPO}#readme`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden sm:inline font-mono text-[13px] tracking-wide text-ink border-b border-transparent hover:border-ink pb-0.5"
-          >
-            über
-          </a>
+        <nav className="flex items-center gap-5">
+          {navItems.map((it) => {
+            const active = route === it.id
+            return (
+              <button
+                key={it.id}
+                type="button"
+                onClick={() => onNav?.(it.id)}
+                className={`hidden md:inline font-mono text-[13px] tracking-wide text-ink pb-0.5 bg-transparent border-0 cursor-pointer ${
+                  active
+                    ? 'border-b-2 border-blue font-semibold'
+                    : 'border-b border-transparent hover:border-ink'
+                }`}
+              >
+                {it.label}
+              </button>
+            )
+          })}
+
+          <LangPicker />
+
           <a
             href={`${REPO}/wiki`}
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden sm:inline font-mono text-[13px] tracking-wide text-ink border-b border-transparent hover:border-ink pb-0.5"
+            className="hidden lg:inline font-mono text-[13px] tracking-wide text-ink border-b border-transparent hover:border-ink pb-0.5"
           >
-            docs
+            {t.nav.docs}
           </a>
           <a
             href="https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden sm:inline font-mono text-[13px] tracking-wide text-ink border-b border-transparent hover:border-ink pb-0.5"
+            className="hidden lg:inline font-mono text-[13px] tracking-wide text-ink border-b border-transparent hover:border-ink pb-0.5"
           >
-            api
+            {t.nav.api}
           </a>
           <a
             href={REPO}
@@ -53,8 +75,8 @@ export default function Header({ onLogo }) {
             className="inline-flex items-center gap-2 px-3.5 py-2 border-[1.5px] border-ink bg-ink text-paper no-underline font-mono text-[13px] font-medium tracking-wide"
           >
             <Github size={14} strokeWidth={2} />
-            <span>github</span>
-            <span className="opacity-50">/Erock08</span>
+            <span className="hidden sm:inline">github</span>
+            <span className="hidden lg:inline opacity-50">/OpenPheme</span>
           </a>
         </nav>
       </div>

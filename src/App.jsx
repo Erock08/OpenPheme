@@ -1,85 +1,151 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Header from './components/Header.jsx'
-import SearchBar from './components/SearchBar.jsx'
-import TopicChips from './components/TopicChips.jsx'
-import Ticker from './components/Ticker.jsx'
-import Manifesto from './components/Manifesto.jsx'
 import Footer from './components/Footer.jsx'
-import FilterBar from './components/FilterBar.jsx'
-import ResultsCount from './components/ResultsCount.jsx'
-import ArticleCard from './components/ArticleCard.jsx'
-import SkeletonCard from './components/SkeletonCard.jsx'
-import EmptyState from './components/EmptyState.jsx'
-import ErrorState from './components/ErrorState.jsx'
-import { useGdelt } from './hooks/useGdelt.js'
+import ShortcutsHint from './components/ShortcutsHint.jsx'
+import HomeScreen from './screens/HomeScreen.jsx'
+import ResultsScreen from './screens/ResultsScreen.jsx'
+import StocksScreen from './screens/StocksScreen.jsx'
+import { LangProvider, useT } from './i18n/LangProvider.jsx'
+import { useHashRoute, searchPath, topicPath } from './router/useHashRoute.js'
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts.js'
 
-// Heutiges Datum auf Deutsch für die Edition-Zeile im Hero.
-function todayLabel() {
-  return new Date().toLocaleDateString('de-DE', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'short',
-  })
+/**
+ * Vordefinierte Themen-Detailseiten — werden via #/topic/<id> erreicht.
+ * Jedes Topic kommt mit eigener Query, Hero-Headline und Default-Filtern.
+ */
+function topicPreset(topicId, t) {
+  const TOPIC_QUERIES = {
+    politics:   { q: 'politics OR election OR parliament', kicker: 'politik · global' },
+    technology: { q: 'technology OR AI OR semiconductor',  kicker: 'technologie · global' },
+    climate:    { q: 'climate OR emissions OR renewable',  kicker: 'klima · global' },
+    economy:    { q: 'economy OR inflation OR markets',    kicker: 'wirtschaft · global' },
+    health:     { q: 'health OR pandemic OR vaccine',      kicker: 'gesundheit · global' },
+    science:    { q: 'science OR research OR discovery',   kicker: 'wissenschaft · global' },
+    culture:    { q: 'culture OR film OR literature',      kicker: 'kultur · global' },
+    conflict:   { q: 'conflict OR war OR ceasefire',       kicker: 'konflikt · global' },
+  }
+  const preset = TOPIC_QUERIES[topicId]
+  if (!preset) return null
+  return {
+    query: preset.q,
+    kicker: preset.kicker,
+    title: t.topics[topicId] || topicId,
+  }
 }
 
-export default function App() {
-  // Eingabefeld (was der Nutzer gerade tippt) vs. abgeschickte Anfrage.
+function AppInner() {
+  const t = useT()
+  const { route, navigate } = useHashRoute()
+  const searchRef = useRef(null)
+
+  // Eingabefeld vs. abgesendete Query — der Hash treibt die submitted query.
   const [input, setInput] = useState('')
-  const [query, setQuery] = useState('')
   const [filters, setFilters] = useState({
     sort: 'DateDesc',
     sourceLang: '',
     sourceCountry: '',
+    sourcePreset: '',
+    customDomains: [],
   })
 
-  const { articles, loading, error, retry } = useGdelt({
-    query,
-    sort: filters.sort,
-    sourceLang: filters.sourceLang || undefined,
-    sourceCountry: filters.sourceCountry || undefined,
-  })
+  // Beim Routen-Wechsel die Eingabe synchron halten.
+  useEffect(() => {
+    if (route.name === 'search') {
+      setInput(route.query || '')
+    } else if (route.name === 'topic') {
+      const preset = topicPreset(route.topic, t)
+      if (preset) setInput(preset.query)
+    } else if (route.name === 'home') {
+      setInput('')
+    }
+    window.scrollTo({ top: 0 })
+  }, [route.name, route.query, route.topic])
 
-  // Sobald eine Suche aktiv ist, wird die kompakte Result-Ansicht gezeigt.
-  const showResults = query.trim().length > 0
+  /* --- Navigation-Helfer --- */
+  const submit = useCallback(
+    (value) => {
+      const cleaned = (value ?? input).trim()
+      if (!cleaned) return
+      setInput(cleaned)
+      navigate(searchPath(cleaned))
+    },
+    [input, navigate],
+  )
 
-  function submit(value) {
-    const cleaned = (value ?? input).trim()
-    if (!cleaned) return
-    setInput(cleaned)
-    setQuery(cleaned)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
+  const pickTopic = useCallback((topicId) => navigate(topicPath(topicId)), [navigate])
+  const goHome = useCallback(() => navigate('/'), [navigate])
+  const goStocks = useCallback(() => navigate('/stocks'), [navigate])
 
-  function pickTopic(topicQuery) {
-    setInput(topicQuery)
-    submit(topicQuery)
-  }
-
-  function goHome() {
-    setQuery('')
-    setInput('')
-  }
-
-  function updateFilters(patch) {
+  const updateFilters = useCallback((patch) => {
     setFilters((prev) => ({ ...prev, ...patch }))
+  }, [])
+
+  /* --- Header-Nav --- */
+  const onNav = useCallback(
+    (id) => {
+      if (id === 'home') return goHome()
+      if (id === 'stocks') return goStocks()
+      if (id === 'about') {
+        navigate('/about')
+        // Sanftes Scrollen zur Manifesto-Sektion auf der Startseite.
+        setTimeout(() => {
+          document.getElementById('about')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }, 80)
+      }
+    },
+    [goHome, goStocks, navigate],
+  )
+
+  /* --- Tastatur-Shortcuts --- */
+  const shortcutHandlers = useMemo(
+    () => ({
+      onFocusSearch: () => searchRef.current?.focus(),
+      onEscape: () => {
+        searchRef.current?.blur()
+        if (input) setInput('')
+      },
+      onGoHome: goHome,
+      onGoStocks: goStocks,
+    }),
+    [goHome, goStocks, input],
+  )
+  useKeyboardShortcuts(shortcutHandlers)
+
+  /* --- Render-Auswahl --- */
+  const headerRoute =
+    route.name === 'stocks' ? 'stocks' :
+    route.name === 'about' ? 'about' : 'home'
+
+  // Effektive Query und optionaler Topic-Hero.
+  let activeQuery = ''
+  let topicHero = null
+  if (route.name === 'search') {
+    activeQuery = route.query || ''
+  } else if (route.name === 'topic') {
+    const preset = topicPreset(route.topic, t)
+    if (preset) {
+      activeQuery = preset.query
+      topicHero = { title: preset.title, kicker: preset.kicker }
+    }
   }
 
   return (
     <div>
-      <Header onLogo={goHome} />
-      {showResults ? (
+      <Header onLogo={goHome} route={headerRoute} onNav={onNav} />
+
+      {route.name === 'stocks' ? (
+        <StocksScreen />
+      ) : activeQuery ? (
         <ResultsScreen
+          query={activeQuery}
           input={input}
           setInput={setInput}
           submit={submit}
-          query={query}
           filters={filters}
           updateFilters={updateFilters}
-          loading={loading}
-          articles={articles}
-          error={error}
-          retry={retry}
           onClear={goHome}
+          searchRef={searchRef}
+          topicHero={topicHero}
         />
       ) : (
         <HomeScreen
@@ -87,153 +153,20 @@ export default function App() {
           setInput={setInput}
           submit={submit}
           pickTopic={pickTopic}
+          searchRef={searchRef}
         />
       )}
+
       <Footer />
+      <ShortcutsHint />
     </div>
   )
 }
 
-/* ============================================================== */
-/*  HOME — Hero, Suche, Themen-Chips, Ticker, Manifest             */
-/* ============================================================== */
-function HomeScreen({ input, setInput, submit, pickTopic }) {
-  const today = useMemo(todayLabel, [])
+export default function App() {
   return (
-    <div className="animate-pheme-fade">
-      <section className="mx-auto max-w-[1100px] px-7 pt-14 pb-6">
-        {/* Edition-Zeile mit Bauhaus-Glyphen */}
-        <div className="flex items-center gap-3 font-mono text-[11px] tracking-[2px] uppercase text-muted mb-6">
-          <span className="inline-block w-[22px] h-2 bg-blue" />
-          <span>edition · {today}</span>
-          <span className="inline-block w-2 h-2 bg-red rounded-full" />
-          <span>powered by gdelt 2.1</span>
-        </div>
-
-        {/* Editoriale Headline */}
-        <h1
-          className="font-serif text-ink m-0 tracking-[-2px] leading-[0.9]"
-          style={{ fontSize: 'clamp(56px, 9vw, 132px)' }}
-        >
-          Die Welt,<br />
-          <span className="text-blue">offen</span>{' '}
-          <em className="italic text-ink">erschlossen</em>.
-        </h1>
-
-        <p className="text-[18px] leading-[1.55] text-ink-2 max-w-[560px] mt-6 mb-9">
-          Globale Nachrichten. Offen. Transparent. OpenPheme ist ein Open-Source-Reader
-          für das GDELT-Projekt — Echtzeit-Suche in der Weltpresse, ohne Werbung,
-          ohne Algorithmus, ohne Meinungsspalte.
-        </p>
-
-        <SearchBar
-          value={input}
-          onChange={setInput}
-          onSubmit={submit}
-          hero
-          placeholder="Durchsuche jede Redaktion der Welt…"
-        />
-
-        <div className="mt-7">
-          <div className="flex items-center gap-2 font-mono text-[11px] tracking-[1.6px] uppercase text-muted mb-3.5">
-            <span className="inline-block w-[18px] h-[1.5px] bg-ink" /> vorgeschlagene themen
-          </div>
-          <TopicChips onPick={pickTopic} />
-        </div>
-      </section>
-
-      <Ticker />
-      <Manifesto />
-    </div>
-  )
-}
-
-/* ============================================================== */
-/*  RESULTS — kompakter Header, Filter, Grid                       */
-/* ============================================================== */
-function ResultsScreen({
-  input,
-  setInput,
-  submit,
-  query,
-  filters,
-  updateFilters,
-  loading,
-  articles,
-  error,
-  retry,
-  onClear,
-}) {
-  // Anzahl Spalten im Grid — 3 Desktop, 2 Tablet, 1 Mobile.
-  const gridClass =
-    'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'
-
-  return (
-    <div className="animate-pheme-fade">
-      <section className="mx-auto max-w-[1440px] px-7 pt-7 pb-4">
-        <div className="flex items-center gap-2.5 font-mono text-[11px] tracking-[1.6px] uppercase text-muted mb-3.5">
-          <button
-            onClick={onClear}
-            className="text-ink bg-transparent p-0 border-0 border-b border-ink pb-px cursor-pointer font-mono text-[11px] tracking-[1.6px] uppercase"
-          >
-            ← startseite
-          </button>
-          <span className="text-muted-2">·</span>
-          <span>ergebnisse · suche „{query}"</span>
-        </div>
-        <SearchBar
-          value={input}
-          onChange={setInput}
-          onSubmit={submit}
-          hero={false}
-          autoFocus={false}
-          placeholder="Suche verfeinern…"
-        />
-      </section>
-
-      <FilterBar
-        sort={filters.sort}
-        sourceLang={filters.sourceLang}
-        sourceCountry={filters.sourceCountry}
-        onChange={updateFilters}
-        total={articles.length}
-        loading={loading}
-      />
-
-      <section className="mx-auto max-w-[1440px] px-7 pt-8 pb-10">
-        {error ? (
-          <ErrorState onRetry={retry} message={error.message} />
-        ) : loading ? (
-          <div className={gridClass}>
-            {Array.from({ length: 6 }).map((_, i) => (
-              <SkeletonCard key={i} tall={i % 3 === 0} />
-            ))}
-          </div>
-        ) : articles.length === 0 ? (
-          <EmptyState
-            query={query}
-            onTry={(s) => {
-              setInput(s)
-              submit(s)
-            }}
-          />
-        ) : (
-          <>
-            <div className="flex items-baseline justify-between gap-5 flex-wrap mb-7">
-              <ResultsCount count={articles.length} query={query} />
-              <div className="font-mono text-[11px] tracking-[1.4px] uppercase text-muted">
-                sortiert nach ·{' '}
-                {filters.sort === 'Relevance' ? 'relevanz' : 'datum (neueste)'}
-              </div>
-            </div>
-            <div className={gridClass}>
-              {articles.map((a, i) => (
-                <ArticleCard key={a.url || i} article={a} index={i} />
-              ))}
-            </div>
-          </>
-        )}
-      </section>
-    </div>
+    <LangProvider>
+      <AppInner />
+    </LangProvider>
   )
 }

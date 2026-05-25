@@ -1,30 +1,37 @@
 import { ArrowUpRight } from 'lucide-react'
+import { useT } from '../i18n/LangProvider.jsx'
 
-// Deutsche Monatsnamen für das gewünschte Datumsformat "24. Mai 2024".
-const MONTHS_DE = [
-  'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
-  'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
-]
+const MONTHS_BY_LOCALE = {
+  'de-DE': ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],
+  'en-US': ['January','February','March','April','May','June','July','August','September','October','November','December'],
+  'fr-FR': ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],
+  'es-ES': ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],
+  'ja-JP': ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],
+}
 
-function formatDateDe(date) {
+function formatDate(date, locale) {
   if (!(date instanceof Date) || isNaN(date)) return ''
-  return `${date.getUTCDate()}. ${MONTHS_DE[date.getUTCMonth()]} ${date.getUTCFullYear()}`
+  const months = MONTHS_BY_LOCALE[locale] || MONTHS_BY_LOCALE['de-DE']
+  if (locale === 'en-US') {
+    return `${months[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`
+  }
+  if (locale === 'ja-JP') {
+    return `${date.getUTCFullYear()}年${months[date.getUTCMonth()]}${date.getUTCDate()}日`
+  }
+  return `${date.getUTCDate()}. ${months[date.getUTCMonth()]} ${date.getUTCFullYear()}`
 }
 
 function formatTime(date) {
   if (!(date instanceof Date) || isNaN(date)) return ''
-  const h = String(date.getUTCHours()).padStart(2, '0')
-  const m = String(date.getUTCMinutes()).padStart(2, '0')
-  return `${h}:${m}`
+  return `${String(date.getUTCHours()).padStart(2,'0')}:${String(date.getUTCMinutes()).padStart(2,'0')}`
 }
 
-// Sentiment-Plakette — wird nur gerendert, wenn ein Sentiment vorliegt.
 function SentimentBadge({ sentiment, tone }) {
   if (!sentiment) return null
   const map = {
-    positive: { color: 'text-pos', glyph: '▲', label: 'positiv' },
-    neutral: { color: 'text-neu', glyph: '■', label: 'neutral' },
-    negative: { color: 'text-neg', glyph: '▼', label: 'negativ' },
+    positive: { color: 'text-pos', glyph: '▲', label: 'pos' },
+    neutral: { color: 'text-neu', glyph: '■', label: 'neu' },
+    negative: { color: 'text-neg', glyph: '▼', label: 'neg' },
   }
   const m = map[sentiment] || map.neutral
   return (
@@ -38,7 +45,7 @@ function SentimentBadge({ sentiment, tone }) {
   )
 }
 
-// Dekorative Bauhaus-Farbblöcke für jede dritte / fünfte / siebte Karte.
+// Wenn das Artikelbild fehlt, zeigt die Karte einen Bauhaus-Farbblock als Header.
 function BlockHeader({ accentIndex, topic }) {
   const blocks = [
     { bg: 'bg-blue', fg: 'text-white', shape: 'square' },
@@ -56,11 +63,7 @@ function BlockHeader({ accentIndex, topic }) {
         <div className="absolute right-5 -bottom-5 w-20 h-20 bg-yellow border-[1.5px] border-ink" />
       )}
       {block.shape === 'triangle' && (
-        <svg
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          className="absolute right-0 top-0 w-[120px] h-full"
-        >
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute right-0 top-0 w-[120px] h-full">
           <polygon points="0,100 100,0 100,100" fill="var(--ink)" />
           <circle cx="40" cy="40" r="18" fill="var(--yellow)" stroke="var(--ink)" strokeWidth="1.5" />
         </svg>
@@ -77,13 +80,45 @@ function BlockHeader({ accentIndex, topic }) {
   )
 }
 
-// Einzelne Artikel-Karte. Klick öffnet die Originalquelle in neuem Tab.
+/**
+ * Bauhaus-Bild-Header: GDELT-Socialimage mit Tinten-Rahmen und farbigem Akzent oben links.
+ * Robust gegen kaputte Bild-URLs — fällt bei onError auf den Farbblock zurück.
+ */
+function ImageHeader({ src, accentIndex, topic, onError }) {
+  const accentColors = ['bg-blue', 'bg-yellow', 'bg-red', 'bg-ink']
+  const accent = accentColors[accentIndex % accentColors.length]
+  return (
+    <div className="relative h-[180px] border-b-[1.5px] border-ink overflow-hidden bg-cream">
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        onError={onError}
+        className="absolute inset-0 w-full h-full object-cover grayscale-[15%] contrast-[1.05]"
+      />
+      {/* Bauhaus-Akzent: kleiner Farbblock oben links */}
+      <div className={`absolute left-0 top-0 w-3 h-12 ${accent}`} />
+      {topic && (
+        <div className="absolute left-4 top-2 font-mono text-[11px] uppercase tracking-[1.5px] text-paper bg-ink/70 px-2 py-0.5 backdrop-blur-sm">
+          {topic}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function ArticleCard({ article, index = 0 }) {
+  const t = useT()
   const accentIndex = index % 7
-  // Auf jeder dritten Karte (im Muster 0, 3, 5) erscheint ein farbiger Block.
-  const useBlock = accentIndex === 0 || accentIndex === 3 || accentIndex === 5
-  const dateStr = formatDateDe(article.date)
+  // Jede dritte Karte (Muster 0, 3, 5) zeigt einen Akzent-Header.
+  const wantsAccent = accentIndex === 0 || accentIndex === 3 || accentIndex === 5
+
+  // Bild-Fallback: bei onError im img wechselt ArticleCard zurück auf den Farbblock.
+  const dateStr = formatDate(article.date, t.locale)
   const timeStr = formatTime(article.date)
+
+  // Per-State, ob das Bild defekt ist — beim Mount neu auswerten je nach socialImage.
+  const showImage = wantsAccent && !!article.socialImage
 
   return (
     <a
@@ -92,12 +127,21 @@ export default function ArticleCard({ article, index = 0 }) {
       rel="noopener noreferrer"
       className="pheme-card flex flex-col min-h-[280px] bg-paper border-[1.5px] border-ink no-underline text-ink shadow-bauhaus hover:border-ink"
     >
-      {useBlock && (
+      {showImage ? (
+        <ImageHeader
+          src={article.socialImage}
+          accentIndex={accentIndex}
+          topic={article.sourceCountry}
+          onError={(e) => {
+            // Wenn das Bild defekt ist, blenden wir den Header aus → fällt visuell zurück auf reine Text-Karte.
+            e.currentTarget.parentElement.style.display = 'none'
+          }}
+        />
+      ) : wantsAccent ? (
         <BlockHeader accentIndex={accentIndex} topic={article.sourceCountry} />
-      )}
+      ) : null}
 
       <div className="flex flex-col flex-1 p-[20px_22px_22px]">
-        {/* Meta-Zeile: Domain, Land, Datum, Uhrzeit */}
         <div className="flex items-center gap-2.5 font-mono text-[11px] tracking-[0.6px] uppercase text-muted mb-3">
           <span className="text-ink font-semibold truncate max-w-[180px]">
             {article.domain}
@@ -111,7 +155,6 @@ export default function ArticleCard({ article, index = 0 }) {
           {dateStr && <span className="ml-auto text-muted-2 normal-case tracking-normal">{dateStr}</span>}
         </div>
 
-        {/* Headline — Instrument Serif, max 2 Zeilen */}
         <h3
           className="font-serif text-[26px] leading-[1.12] tracking-[-0.3px] text-ink m-0"
           style={{
@@ -124,11 +167,10 @@ export default function ArticleCard({ article, index = 0 }) {
           {article.title}
         </h3>
 
-        {/* Footer mit Sentiment + Lesepfeil */}
         <div className="mt-auto pt-4 flex items-center justify-between gap-2.5 border-t border-dashed border-[var(--line)]">
           <SentimentBadge sentiment={article.sentiment} tone={article.tone} />
           <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.5px] text-muted">
-            {timeStr || 'lesen'}
+            {timeStr || 'open'}
             <ArrowUpRight size={13} />
           </span>
         </div>

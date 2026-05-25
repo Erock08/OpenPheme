@@ -1,25 +1,22 @@
-// Vorgeschlagene Themen — landen direkt als Suchanfrage in der Eingabe.
-const TOPICS = [
-  { id: 'politik', label: 'Politik', query: 'politik' },
-  { id: 'tech', label: 'Technologie', query: 'technologie' },
-  { id: 'klima', label: 'Klima', query: 'klima' },
-  { id: 'wirtschaft', label: 'Wirtschaft', query: 'wirtschaft' },
-  { id: 'gesundheit', label: 'Gesundheit', query: 'gesundheit' },
-  { id: 'wissenschaft', label: 'Wissenschaft', query: 'wissenschaft' },
-  { id: 'kultur', label: 'Kultur', query: 'kultur' },
-  { id: 'konflikt', label: 'Konflikt', query: 'konflikt' },
+import { useT } from '../i18n/LangProvider.jsx'
+
+// Topic-IDs werden auf die Hash-Routen `#/topic/<id>` abgebildet.
+export const TOPIC_IDS = [
+  'politics', 'technology', 'climate', 'economy',
+  'health', 'science', 'culture', 'conflict',
 ]
 
 export default function TopicChips({ onPick }) {
+  const t = useT()
   return (
     <div className="flex flex-wrap gap-2.5">
-      {TOPICS.map((t) => (
+      {TOPIC_IDS.map((id) => (
         <button
-          key={t.id}
-          onClick={() => onPick(t.query)}
+          key={id}
+          onClick={() => onPick(id)}
           className="pheme-chip px-4 py-2.5 bg-transparent border-[1.5px] border-ink font-sans text-[14px] font-medium text-ink tracking-[0.2px] cursor-pointer hover:bg-ink hover:text-paper"
         >
-          {t.label}
+          {t.topics[id] || id}
         </button>
       ))}
     </div>

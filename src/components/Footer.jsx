@@ -1,42 +1,41 @@
 import PhemeLogo from './PhemeLogo.jsx'
+import { useT } from '../i18n/LangProvider.jsx'
 
-// Zentrale Repo-URL — wird hier und im Header verwendet.
-// Lässt sich später auf das echte OpenPheme-Repository umbiegen.
-const REPO = 'https://github.com/Erock08/openpheme'
-
-// Fußzeile in ink-on-cream-Inverse — spiegelbildlich zum hellen Header.
-// Jeder Link verweist auf ein konkretes Ziel: Repo-Unterseiten oder GDELT-Ressourcen.
-const COLS = [
-  {
-    title: 'Projekt',
-    links: [
-      { label: 'Über', href: `${REPO}#readme` },
-      { label: 'Roadmap', href: `${REPO}/blob/main/ROADMAP.md` },
-      { label: 'Changelog', href: `${REPO}/releases` },
-      { label: 'Mitwirkende', href: `${REPO}/graphs/contributors` },
-    ],
-  },
-  {
-    title: 'Daten',
-    links: [
-      { label: 'GDELT-API', href: 'https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/' },
-      { label: 'Quellen', href: 'https://www.gdeltproject.org/data.html#documentation' },
-      { label: 'Methodik', href: 'https://www.gdeltproject.org/about.html' },
-      { label: 'Open Data', href: 'https://www.gdeltproject.org/data.html' },
-    ],
-  },
-  {
-    title: 'Offen',
-    links: [
-      { label: 'GitHub', href: REPO },
-      { label: 'Lizenz (MIT)', href: `${REPO}/blob/main/LICENSE` },
-      { label: 'Self-Hosting', href: `${REPO}#self-hosting` },
-      { label: 'Status', href: `${REPO}/issues` },
-    ],
-  },
-]
+const REPO = 'https://github.com/Erock08/OpenPheme'
 
 export default function Footer() {
+  const t = useT()
+
+  const COLS = [
+    {
+      title: t.footerProject,
+      links: [
+        { label: t.nav.about, href: `${REPO}#readme` },
+        { label: 'Roadmap', href: `${REPO}/blob/main/ROADMAP.md` },
+        { label: 'Changelog', href: `${REPO}/releases` },
+        { label: 'Contributors', href: `${REPO}/graphs/contributors` },
+      ],
+    },
+    {
+      title: t.footerData,
+      links: [
+        { label: 'GDELT API', href: 'https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/' },
+        { label: 'Sources', href: 'https://www.gdeltproject.org/data.html#documentation' },
+        { label: 'Methodology', href: 'https://www.gdeltproject.org/about.html' },
+        { label: 'Open Data', href: 'https://www.gdeltproject.org/data.html' },
+      ],
+    },
+    {
+      title: t.footerOpen,
+      links: [
+        { label: 'GitHub', href: REPO },
+        { label: 'License (MIT)', href: `${REPO}/blob/main/LICENSE` },
+        { label: 'Self-Hosting', href: `${REPO}#self-hosting` },
+        { label: 'Status', href: `${REPO}/issues` },
+      ],
+    },
+  ]
+
   return (
     <footer className="border-t-[1.5px] border-ink bg-ink text-paper mt-[60px]">
       <div className="mx-auto max-w-[1440px] grid grid-cols-1 md:grid-cols-[1.6fr_1fr_1fr_1fr] gap-8 items-start p-[40px_28px_24px]">
@@ -46,8 +45,7 @@ export default function Footer() {
             <span className="font-serif text-[22px] text-paper">OpenPheme</span>
           </div>
           <p className="text-[13px] leading-[1.55] text-paper/70 max-w-[320px] m-0">
-            Ein Open-Source-Reader für das GDELT-Projekt. Keine Werbung, kein
-            Tracking, keine Meinungsspalte.
+            {t.footerTagline}
           </p>
         </div>
         {COLS.map((c) => (
@@ -55,8 +53,8 @@ export default function Footer() {
         ))}
       </div>
       <div className="border-t border-paper/20 px-7 py-4 flex justify-between items-center font-mono text-[11px] tracking-[0.6px] text-paper/60">
-        <span>v0.1.0 · openpheme.org</span>
-        <span>powered by GDELT 2.1 · MIT-lizenziert · {new Date().getFullYear()}</span>
+        <span>v0.2.0 · openpheme.org</span>
+        <span>powered by GDELT 2.1 · MIT · {new Date().getFullYear()}</span>
       </div>
     </footer>
   )

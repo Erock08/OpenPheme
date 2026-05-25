@@ -3,15 +3,13 @@ import axios from 'axios'
 // Basis-URL der GDELT 2.1 Doc-API
 const GDELT_BASE = 'https://api.gdeltproject.org/api/v2/doc/doc'
 
-// Eigener Axios-Client mit kurzer Timeout-Vorgabe — GDELT antwortet üblicherweise schnell.
 const client = axios.create({
   baseURL: GDELT_BASE,
   timeout: 15000,
 })
 
 /**
- * Parst das GDELT-Datumsformat (z. B. "20240524T120000Z") in ein JS-Date-Objekt.
- * Gibt null zurück, wenn der String nicht passt.
+ * Parst das GDELT-Datumsformat (z. B. "20240524T120000Z") in ein JS-Date.
  */
 export function parseSeendate(seendate) {
   if (!seendate || typeof seendate !== 'string') return null
@@ -22,16 +20,26 @@ export function parseSeendate(seendate) {
 }
 
 /**
- * Holt Artikel von der GDELT-API.
+ * Baut den GDELT-Query-String inklusive Domain-Filter.
  *
- * @param {object} opts
- * @param {string} opts.query — Suchbegriff (Pflicht).
- * @param {string} [opts.sort='DateDesc'] — 'DateDesc' oder 'Relevance'.
- * @param {number} [opts.maxRecords=25] — Anzahl Artikel pro Anfrage.
- * @param {string} [opts.sourceLang] — z. B. 'english', 'german'.
- * @param {string} [opts.sourceCountry] — Ländercode, z. B. 'US', 'DE'.
- * @param {string} [opts.timespan] — z. B. '24h', '1w', '1m'.
- * @returns {Promise<Array>} — Liste normalisierter Artikel.
+ * domains.include → `(domain:a.com OR domain:b.com)`
+ * domains.exclude → `-(domain:c.com OR domain:d.com)`
+ */
+function composeQuery(query, domains) {
+  const parts = [query.trim()]
+  if (domains?.include?.length) {
+    const inc = domains.include.map((d) => `domain:${d}`).join(' OR ')
+    parts.push(`(${inc})`)
+  }
+  if (domains?.exclude?.length) {
+    const exc = domains.exclude.map((d) => `domain:${d}`).join(' OR ')
+    parts.push(`-(${exc})`)
+  }
+  return parts.join(' ')
+}
+
+/**
+ * Hauptfunktion: Artikelsuche.
  */
 export async function searchArticles({
   query,
@@ -40,16 +48,14 @@ export async function searchArticles({
   sourceLang,
   sourceCountry,
   timespan,
+  domains,
 } = {}) {
-  // Eingabevalidierung — leere Queries werden gar nicht erst losgeschickt.
   const cleaned = (query || '').trim()
   if (!cleaned) return []
 
-  // GDELT-Sortierwert wird auf das Vokabular der API gemappt.
   const sortParam = sort === 'Relevance' ? 'HybridRel' : 'DateDesc'
-
   const params = {
-    query: cleaned,
+    query: composeQuery(cleaned, domains),
     mode: 'artlist',
     format: 'json',
     maxrecords: maxRecords,
@@ -60,18 +66,83 @@ export async function searchArticles({
   if (timespan) params.timespan = timespan
 
   const response = await client.get('', { params })
-
-  // GDELT liefert gelegentlich einen leeren Body statt JSON zurück.
   const articles = response.data?.articles ?? []
-
   return articles.map(normalizeArticle)
 }
 
 /**
- * Vereinheitlicht die Felder eines GDELT-Artikels für die UI-Komponenten.
+ * Lädt das Volumen-Zeitprofil zum Suchbegriff (Anzahl Artikel pro Tag).
+ * Daraus baut die UI das Bauhaus-Balkendiagramm.
+ */
+export async function fetchTimeline({
+  query,
+  sourceLang,
+  sourceCountry,
+  domains,
+  timespan = '1w',
+} = {}) {
+  const cleaned = (query || '').trim()
+  if (!cleaned) return []
+
+  const params = {
+    query: composeQuery(cleaned, domains),
+    mode: 'timelinevol',
+    format: 'json',
+    timespan,
+  }
+  if (sourceLang) params.sourcelang = sourceLang
+  if (sourceCountry) params.sourcecountry = sourceCountry
+
+  const response = await client.get('', { params })
+  // GDELT liefert { timeline: [ { data: [ { date, value }, … ] } ] }
+  const series = response.data?.timeline?.[0]?.data ?? []
+  return series.map((p) => ({
+    date: parseSeendate(p.date) || new Date(p.date),
+    value: Number(p.value) || 0,
+  }))
+}
+
+/**
+ * Lädt die durchschnittliche Tonalität pro Zeitfenster (für die aggregierte
+ * Sentiment-Badge über der Trefferliste).
+ */
+export async function fetchToneSummary({
+  query,
+  sourceLang,
+  sourceCountry,
+  domains,
+  timespan = '1w',
+} = {}) {
+  const cleaned = (query || '').trim()
+  if (!cleaned) return null
+
+  const params = {
+    query: composeQuery(cleaned, domains),
+    mode: 'timelinetone',
+    format: 'json',
+    timespan,
+  }
+  if (sourceLang) params.sourcelang = sourceLang
+  if (sourceCountry) params.sourcecountry = sourceCountry
+
+  const response = await client.get('', { params })
+  const series = response.data?.timeline?.[0]?.data ?? []
+  if (!series.length) return null
+
+  // Durchschnitt aller Datenpunkte → ein einzelner Tone-Wert für die Badge.
+  const sum = series.reduce((acc, p) => acc + (Number(p.value) || 0), 0)
+  const avg = sum / series.length
+  return {
+    average: avg,
+    sentiment: avg > 1.5 ? 'positive' : avg < -1.5 ? 'negative' : 'neutral',
+    points: series.length,
+  }
+}
+
+/**
+ * Vereinheitlicht die Felder eines GDELT-Artikels für die UI.
  */
 function normalizeArticle(raw) {
-  const date = parseSeendate(raw.seendate)
   return {
     url: raw.url,
     title: raw.title,
@@ -79,17 +150,12 @@ function normalizeArticle(raw) {
     language: raw.language,
     sourceCountry: raw.sourcecountry,
     socialImage: raw.socialimage || null,
-    date,
-    // GDELT artlist liefert standardmäßig keinen Tone — falls vorhanden, übernehmen.
+    date: parseSeendate(raw.seendate),
     tone: typeof raw.tone === 'number' ? raw.tone : null,
     sentiment: deriveSentiment(raw.tone),
   }
 }
 
-/**
- * Leitet aus dem GDELT-Tone-Wert ein Sentiment ab.
- * Liegt kein Tone vor, wird kein Sentiment gesetzt (Badge wird dann nicht gerendert).
- */
 function deriveSentiment(tone) {
   if (typeof tone !== 'number') return null
   if (tone > 1.5) return 'positive'

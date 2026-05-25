@@ -1,68 +1,84 @@
 import { Filter, Globe, Calendar } from 'lucide-react'
+import { useT } from '../i18n/LangProvider.jsx'
+import SourceFilter from './SourceFilter.jsx'
 
-// Sprach- und Länder-Auswahl, abgebildet auf GDELT-Parameterwerte.
-const LANGS = [
-  { label: 'Alle Sprachen', value: '' },
-  { label: 'Deutsch', value: 'german' },
-  { label: 'Englisch', value: 'english' },
-  { label: 'Französisch', value: 'french' },
-  { label: 'Spanisch', value: 'spanish' },
-  { label: 'Italienisch', value: 'italian' },
-  { label: 'Portugiesisch', value: 'portuguese' },
-  { label: 'Japanisch', value: 'japanese' },
-]
+// GDELT-Sprachwerte
+function langOptions(t) {
+  return [
+    { label: t.allLanguages, value: '' },
+    { label: 'Deutsch', value: 'german' },
+    { label: 'English', value: 'english' },
+    { label: 'Français', value: 'french' },
+    { label: 'Español', value: 'spanish' },
+    { label: 'Italiano', value: 'italian' },
+    { label: 'Português', value: 'portuguese' },
+    { label: '日本語', value: 'japanese' },
+  ]
+}
 
-const COUNTRIES = [
-  { label: 'Alle Länder', value: '' },
-  { label: 'Deutschland', value: 'GM' },
-  { label: 'USA', value: 'US' },
-  { label: 'Großbritannien', value: 'UK' },
-  { label: 'Frankreich', value: 'FR' },
-  { label: 'Spanien', value: 'SP' },
-  { label: 'Japan', value: 'JA' },
-  { label: 'Brasilien', value: 'BR' },
-  { label: 'Indien', value: 'IN' },
-  { label: 'Kanada', value: 'CA' },
-  { label: 'Australien', value: 'AS' },
-]
+function countryOptions(t) {
+  return [
+    { label: t.allCountries, value: '' },
+    { label: 'Deutschland', value: 'GM' },
+    { label: 'USA', value: 'US' },
+    { label: 'UK', value: 'UK' },
+    { label: 'France', value: 'FR' },
+    { label: 'España', value: 'SP' },
+    { label: 'Japan', value: 'JA' },
+    { label: 'Brasil', value: 'BR' },
+    { label: 'India', value: 'IN' },
+    { label: 'Canada', value: 'CA' },
+    { label: 'Australia', value: 'AS' },
+  ]
+}
 
-// Sticky-Filterleiste mit Sortier-Toggle (DateDesc / Relevance).
 export default function FilterBar({
   sourceLang,
   sourceCountry,
   sort,
+  sourcePreset,
+  customDomains,
   onChange,
   total,
   loading,
 }) {
+  const t = useT()
   return (
     <div className="border-y-[1.5px] border-ink bg-paper">
       <div className="mx-auto max-w-[1440px] flex flex-wrap items-center gap-4 px-7 py-3.5">
         <div className="flex items-center gap-2 font-mono text-[11px] tracking-[1.2px] uppercase text-muted">
-          <Filter size={14} /> Filter
+          <Filter size={14} /> {t.filtersLabel}
         </div>
 
         <FilterSelect
           icon={<Globe size={14} />}
-          value={sourceLang}
-          options={LANGS}
+          value={sourceLang || ''}
+          options={langOptions(t)}
           onChange={(v) => onChange({ sourceLang: v })}
         />
         <FilterSelect
           icon={<Globe size={14} />}
-          value={sourceCountry}
-          options={COUNTRIES}
+          value={sourceCountry || ''}
+          options={countryOptions(t)}
           onChange={(v) => onChange({ sourceCountry: v })}
         />
 
-        {/* Sortier-Toggle als Bauhaus-Segmentschalter */}
         <SortToggle value={sort} onChange={(v) => onChange({ sort: v })} />
 
         <div className="flex-1" />
 
         <div className="hidden md:block font-mono text-[11px] tracking-[0.6px] uppercase text-muted">
-          {loading ? 'lade…' : `${total} ${total === 1 ? 'treffer' : 'treffer'}`}
+          {loading ? t.loading : `${total} ${total === 1 ? 'treffer' : 'treffer'}`}
         </div>
+      </div>
+
+      {/* Zweite Zeile: Quellenfilter */}
+      <div className="mx-auto max-w-[1440px] px-7 pb-3.5">
+        <SourceFilter
+          preset={sourcePreset}
+          customDomains={customDomains || []}
+          onChange={onChange}
+        />
       </div>
     </div>
   )
@@ -88,9 +104,10 @@ function FilterSelect({ icon, value, options, onChange }) {
 }
 
 function SortToggle({ value, onChange }) {
+  const t = useT()
   const opts = [
-    { id: 'DateDesc', label: 'Neueste', icon: <Calendar size={12} /> },
-    { id: 'Relevance', label: 'Relevanz' },
+    { id: 'DateDesc', label: t.sortRecent, icon: <Calendar size={12} /> },
+    { id: 'Relevance', label: t.sortRelevance },
   ]
   return (
     <div className="inline-flex border-[1.5px] border-ink">
