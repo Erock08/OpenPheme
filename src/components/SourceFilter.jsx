@@ -27,28 +27,51 @@ export const SOURCE_PRESETS = {
   },
 }
 
+// Strikte Domain-Validierung: nur Labels aus [a-z0-9-], durch Punkte
+// getrennt, max. 253 Zeichen gesamt. Verhindert, dass User Spaces,
+// OR/AND oder Klammern in die GDELT-Query schmuggeln können.
+const DOMAIN_REGEX = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$/i
+
+function isValidDomain(value) {
+  if (!value || typeof value !== 'string') return false
+  const cleaned = value.trim().toLowerCase()
+  if (cleaned.length === 0 || cleaned.length > 253) return false
+  // Schemen, Pfade, Spaces oder Slashes explizit ablehnen.
+  if (/[\s/:?#]/.test(cleaned)) return false
+  return DOMAIN_REGEX.test(cleaned)
+}
+
 /**
- * Quellenfilter — Auswahl zwischen vordefinierten Presets und freier Domain-Liste.
+ * Quellenfilter — Auswahl zwischen vordefinierten Presets und freier
+ * Domain-Liste mit strikter Eingabevalidierung.
  */
 export default function SourceFilter({ preset, customDomains, onChange }) {
   const t = useT()
   const [adding, setAdding] = useState('')
+  const [error, setError] = useState(null)
 
   const isCustom = preset === 'custom'
 
   function pickPreset(value) {
+    setError(null)
     onChange({ preset: value, customDomains: [] })
   }
 
   function addDomain() {
     const cleaned = adding.trim().toLowerCase()
     if (!cleaned) return
+    if (!isValidDomain(cleaned)) {
+      setError(t.invalidDomain)
+      return
+    }
     if (customDomains.includes(cleaned)) {
       setAdding('')
+      setError(null)
       return
     }
     onChange({ preset: 'custom', customDomains: [...customDomains, cleaned] })
     setAdding('')
+    setError(null)
   }
 
   function removeDomain(d) {
@@ -111,9 +134,14 @@ export default function SourceFilter({ preset, customDomains, onChange }) {
             <input
               type="text"
               value={adding}
-              onChange={(e) => setAdding(e.target.value)}
+              onChange={(e) => {
+                setAdding(e.target.value)
+                if (error) setError(null)
+              }}
               placeholder="domain.com"
-              className="bg-transparent border-0 outline-none px-2 py-1 font-mono text-[11px] w-[120px]"
+              maxLength={253}
+              aria-invalid={!!error}
+              className={`bg-transparent border-0 outline-none px-2 py-1 font-mono text-[11px] w-[140px] ${error ? 'text-neg' : ''}`}
             />
             <button
               type="submit"
@@ -123,6 +151,12 @@ export default function SourceFilter({ preset, customDomains, onChange }) {
               <Plus size={12} />
             </button>
           </form>
+
+          {error && (
+            <span className="font-mono text-[10px] tracking-[0.6px] text-neg uppercase">
+              {error}
+            </span>
+          )}
         </div>
       )}
     </div>
@@ -131,10 +165,12 @@ export default function SourceFilter({ preset, customDomains, onChange }) {
 
 /**
  * Wandelt Preset + Custom-Liste in das Domains-Objekt für den GDELT-Service.
+ * Filtert ungültige Einträge defensiv aus (z. B. wenn localStorage manipuliert wurde).
  */
 export function resolveDomains(preset, customDomains) {
   if (preset === 'custom') {
-    return customDomains.length ? { include: customDomains } : undefined
+    const safe = (customDomains || []).filter(isValidDomain)
+    return safe.length ? { include: safe } : undefined
   }
   if (preset && SOURCE_PRESETS[preset]?.include?.length) {
     return SOURCE_PRESETS[preset]

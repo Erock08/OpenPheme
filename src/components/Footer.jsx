@@ -53,7 +53,7 @@ export default function Footer() {
         ))}
       </div>
       <div className="border-t border-paper/20 px-7 py-4 flex justify-between items-center font-mono text-[11px] tracking-[0.6px] text-paper/60">
-        <span>v0.2.0 · openpheme.org</span>
+        <span>v0.2.0 · open-pheme.vercel.app</span>
         <span>powered by GDELT 2.1 · MIT · {new Date().getFullYear()}</span>
       </div>
     </footer>

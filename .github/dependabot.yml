@@ -1,0 +1,24 @@
+version: 2
+updates:
+  # NPM-Dependencies einmal pro Woche prüfen, gebündelt im Minor/Patch-Bereich.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      dev-dependencies:
+        patterns: ["*"]
+        dependency-type: "development"
+        update-types: ["minor", "patch"]
+      runtime-dependencies:
+        patterns: ["*"]
+        dependency-type: "production"
+        update-types: ["patch"]
+
+  # GitHub-Actions selbst auch aktuell halten.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"

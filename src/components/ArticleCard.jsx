@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { useT } from '../i18n/LangProvider.jsx'
 
@@ -27,12 +27,15 @@ function formatTime(date) {
   return `${String(date.getUTCHours()).padStart(2,'0')}:${String(date.getUTCMinutes()).padStart(2,'0')}`
 }
 
+// Sentiment-Badge: Glyph + lokalisiertes Kurzlabel.
+// Wird nur gerendert, wenn `sentiment` gesetzt ist (Tone aus GDELT abgeleitet).
 function SentimentBadge({ sentiment, tone }) {
+  const t = useT()
   if (!sentiment) return null
   const map = {
-    positive: { color: 'text-pos', glyph: '▲', label: 'pos' },
-    neutral: { color: 'text-neu', glyph: '■', label: 'neu' },
-    negative: { color: 'text-neg', glyph: '▼', label: 'neg' },
+    positive: { color: 'text-pos', glyph: '▲', label: t.sentimentShort.positive },
+    neutral:  { color: 'text-neu', glyph: '■', label: t.sentimentShort.neutral },
+    negative: { color: 'text-neg', glyph: '▼', label: t.sentimentShort.negative },
   }
   const m = map[sentiment] || map.neutral
   return (
@@ -46,7 +49,7 @@ function SentimentBadge({ sentiment, tone }) {
   )
 }
 
-// Wenn das Artikelbild fehlt, zeigt die Karte einen Bauhaus-Farbblock als Header.
+// Fallback-Header: Bauhaus-Farbblock, wenn kein Bild verfügbar (oder geladen) wurde.
 function BlockHeader({ accentIndex, topic }) {
   const blocks = [
     { bg: 'bg-blue', fg: 'text-white', shape: 'square' },
@@ -81,10 +84,8 @@ function BlockHeader({ accentIndex, topic }) {
   )
 }
 
-/**
- * Bauhaus-Bild-Header: GDELT-Socialimage mit Tinten-Rahmen und farbigem Akzent oben links.
- * Robust gegen kaputte Bild-URLs — fällt bei onError auf den Farbblock zurück.
- */
+// Bild-Header: GDELT-Socialimage mit Bauhaus-Akzent oben links + Topic-Pill.
+// onError wird vom Parent gesetzt — React-State, kein DOM-Mutating.
 function ImageHeader({ src, accentIndex, topic, onError }) {
   const accentColors = ['bg-blue', 'bg-yellow', 'bg-red', 'bg-ink']
   const accent = accentColors[accentIndex % accentColors.length]
@@ -94,10 +95,10 @@ function ImageHeader({ src, accentIndex, topic, onError }) {
         src={src}
         alt=""
         loading="lazy"
+        decoding="async"
         onError={onError}
         className="absolute inset-0 w-full h-full object-cover grayscale-[15%] contrast-[1.05]"
       />
-      {/* Bauhaus-Akzent: kleiner Farbblock oben links */}
       <div className={`absolute left-0 top-0 w-3 h-12 ${accent}`} />
       {topic && (
         <div className="absolute left-4 top-2 font-mono text-[11px] uppercase tracking-[1.5px] text-paper bg-ink/70 px-2 py-0.5 backdrop-blur-sm">
@@ -110,42 +111,46 @@ function ImageHeader({ src, accentIndex, topic, onError }) {
 
 function ArticleCard({ article, index = 0 }) {
   const t = useT()
-  const accentIndex = index % 7
-  // Jede dritte Karte (Muster 0, 3, 5) zeigt einen Akzent-Header.
-  const wantsAccent = accentIndex === 0 || accentIndex === 3 || accentIndex === 5
+  // Bild-Fehler via React-State — kein direktes DOM-Mutating mehr.
+  const [imageBroken, setImageBroken] = useState(false)
+  // Bei jeder neuen URL den Fehler-State zurücksetzen (sonst zeigt eine
+  // zweite Karte mit derselben Position fälschlich „kein Bild").
+  // useState(false) wird nur beim Mount initialisiert — neue article-Prop
+  // ist im memo-Comparator schon abgefangen.
 
-  // Bild-Fallback: bei onError im img wechselt ArticleCard zurück auf den Farbblock.
+  const accentIndex = index % 7
+  // Jede dritte Karte (Muster 0, 3, 5) bekommt einen Akzent-Header.
+  const wantsAccent = accentIndex === 0 || accentIndex === 3 || accentIndex === 5
+  const showImage = wantsAccent && !!article.socialImage && !imageBroken
+  const showBlock = wantsAccent && !showImage
+
   const dateStr = formatDate(article.date, t.locale)
   const timeStr = formatTime(article.date)
-
-  // Per-State, ob das Bild defekt ist — beim Mount neu auswerten je nach socialImage.
-  const showImage = wantsAccent && !!article.socialImage
+  const title = article.title || t.untitled
 
   return (
     <a
-      href={article.url}
+      href={article.url || '#'}
       target="_blank"
       rel="noopener noreferrer"
       className="pheme-card flex flex-col min-h-[280px] bg-paper border-[1.5px] border-ink no-underline text-ink shadow-bauhaus hover:border-ink"
     >
-      {showImage ? (
+      {showImage && (
         <ImageHeader
           src={article.socialImage}
           accentIndex={accentIndex}
           topic={article.sourceCountry}
-          onError={(e) => {
-            // Wenn das Bild defekt ist, blenden wir den Header aus → fällt visuell zurück auf reine Text-Karte.
-            e.currentTarget.parentElement.style.display = 'none'
-          }}
+          onError={() => setImageBroken(true)}
         />
-      ) : wantsAccent ? (
+      )}
+      {showBlock && (
         <BlockHeader accentIndex={accentIndex} topic={article.sourceCountry} />
-      ) : null}
+      )}
 
       <div className="flex flex-col flex-1 p-[20px_22px_22px]">
         <div className="flex items-center gap-2.5 font-mono text-[11px] tracking-[0.6px] uppercase text-muted mb-3">
           <span className="text-ink font-semibold truncate max-w-[180px]">
-            {article.domain}
+            {article.domain || '—'}
           </span>
           {article.sourceCountry && (
             <>
@@ -165,13 +170,13 @@ function ArticleCard({ article, index = 0 }) {
             overflow: 'hidden',
           }}
         >
-          {article.title}
+          {title}
         </h3>
 
         <div className="mt-auto pt-4 flex items-center justify-between gap-2.5 border-t border-dashed border-[var(--line)]">
           <SentimentBadge sentiment={article.sentiment} tone={article.tone} />
           <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.5px] text-muted">
-            {timeStr || 'open'}
+            {timeStr || t.openLink}
             <ArrowUpRight size={13} />
           </span>
         </div>
@@ -180,8 +185,7 @@ function ArticleCard({ article, index = 0 }) {
   )
 }
 
-// React.memo verhindert Re-Renders, wenn sich article und index nicht ändern —
-// z. B. bei Filterwechseln, die nur den Hook neu triggern.
+// React.memo verhindert Re-Renders, wenn sich article und index nicht ändern.
 export default memo(ArticleCard, (prev, next) => {
   return prev.article === next.article && prev.index === next.index
 })

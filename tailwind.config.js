@@ -1,24 +1,26 @@
 /** @type {import('tailwindcss').Config} */
-// Farb- und Typografie-Tokens sind als CSS-Variablen in src/index.css definiert,
-// damit das Farbschema später durch einfaches Überschreiben der Variablen austauschbar bleibt.
+// Farb-Tokens nutzen die `--x-rgb` Tupel aus src/index.css, damit
+// Alpha-Modifier (bg-ink/70, text-paper/40) korrekt funktionieren.
+// Für direkte CSS/SVG-Nutzung gibt's parallel die fertigen
+// `--x`-Variablen — siehe Header-Kommentar in index.css.
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       colors: {
-        blue: 'var(--blue)',
-        'blue-ink': 'var(--blue-ink)',
-        red: 'var(--red)',
-        yellow: 'var(--yellow)',
-        cream: 'var(--cream)',
-        paper: 'var(--paper)',
-        ink: 'var(--ink)',
-        'ink-2': 'var(--ink-2)',
-        muted: 'var(--muted)',
-        'muted-2': 'var(--muted-2)',
-        pos: 'var(--pos)',
-        neu: 'var(--neu)',
-        neg: 'var(--neg)',
+        blue: 'rgb(var(--blue-rgb) / <alpha-value>)',
+        'blue-ink': 'rgb(var(--blue-ink-rgb) / <alpha-value>)',
+        red: 'rgb(var(--red-rgb) / <alpha-value>)',
+        yellow: 'rgb(var(--yellow-rgb) / <alpha-value>)',
+        cream: 'rgb(var(--cream-rgb) / <alpha-value>)',
+        paper: 'rgb(var(--paper-rgb) / <alpha-value>)',
+        ink: 'rgb(var(--ink-rgb) / <alpha-value>)',
+        'ink-2': 'rgb(var(--ink-2-rgb) / <alpha-value>)',
+        muted: 'rgb(var(--muted-rgb) / <alpha-value>)',
+        'muted-2': 'rgb(var(--muted-2-rgb) / <alpha-value>)',
+        pos: 'rgb(var(--pos-rgb) / <alpha-value>)',
+        neu: 'rgb(var(--neu-rgb) / <alpha-value>)',
+        neg: 'rgb(var(--neg-rgb) / <alpha-value>)',
       },
       fontFamily: {
         serif: ['"Instrument Serif"', '"Times New Roman"', 'serif'],
