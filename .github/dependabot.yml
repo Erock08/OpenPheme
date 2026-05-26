@@ -1,12 +1,34 @@
 version: 2
 updates:
-  # NPM-Dependencies einmal pro Woche prüfen, gebündelt im Minor/Patch-Bereich.
+  # NPM-Dependencies einmal pro Woche prüfen, gruppiert nach Minor/Patch.
+  # Major-Updates für Framework-Packages werden explizit ignoriert —
+  # die brauchen eigene Migrations-PRs mit manueller Validierung.
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
+    # Major-Updates für Packages mit historisch breaking changes
+    # ignorieren — manuelles Update wenn nötig (z. B. React 19, Vite 7+,
+    # Tailwind 4, ESLint 10 ändern Config-Format / API).
+    ignore:
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "vite"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@vitejs/plugin-react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint-plugin-*"
+        update-types: ["version-update:semver-major"]
     groups:
       dev-dependencies:
         patterns: ["*"]
@@ -15,10 +37,13 @@ updates:
       runtime-dependencies:
         patterns: ["*"]
         dependency-type: "production"
-        update-types: ["patch"]
+        update-types: ["minor", "patch"]
 
-  # GitHub-Actions selbst auch aktuell halten.
+  # GitHub-Actions selbst auch aktuell halten (Minor + Patch, kein Major).
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "monthly"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
