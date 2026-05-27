@@ -3,33 +3,34 @@ import { TOPIC_QUERIES } from '../data/topics.js'
 import { prefetchArticles } from '../services/gdelt.js'
 
 /**
- * Wartet, bis der Browser idle ist, und prefetcht dann alle Topic-Queries
- * der Reihe nach. Dadurch sind alle Themen-Klicks ab ein paar Sekunden nach
- * App-Start sofort verfügbar.
+ * Wartet, bis der Browser idle ist, und prefetcht dann nach und nach
+ * die Topic-Queries — sehr langsam, um GDELTs Rate-Limit zu respektieren
+ * (1 Request alle 5 Sekunden).
  *
- * Wird mit kleinen Pausen ausgeführt, damit die GDELT-API nicht
- * gleichzeitig 8 Anfragen bekommt.
+ * Damit die App nicht 8 Topics auf einmal anfeuert, ziehen wir nur
+ * vier vor und lassen 6 Sekunden zwischen den Calls. Die restlichen
+ * Topics werden bei Hover prefetcht (siehe TopicChips).
  */
+const PREFETCH_TOPICS = ['climate', 'technology', 'politics', 'economy']
+const DELAY_MS = 6000 // > GDELT-Rate-Limit von 5 s
+
 export function useIdlePrefetchTopics() {
   useEffect(() => {
-    const ids = Object.keys(TOPIC_QUERIES)
     let cancelled = false
 
     function scheduleNext(index) {
-      if (cancelled || index >= ids.length) return
+      if (cancelled || index >= PREFETCH_TOPICS.length) return
       const idleCb = window.requestIdleCallback || ((cb) => setTimeout(cb, 200))
       idleCb(() => {
         if (cancelled) return
-        const query = TOPIC_QUERIES[ids[index]]
-        // Fire-and-forget — Cache wird gefüllt, Fehler ignoriert.
+        const query = TOPIC_QUERIES[PREFETCH_TOPICS[index]]
         prefetchArticles({ query, sort: 'DateDesc' })
-        // Kleine Pause zwischen den Calls, damit wir GDELT nicht überschwemmen.
-        setTimeout(() => scheduleNext(index + 1), 600)
+        setTimeout(() => scheduleNext(index + 1), DELAY_MS)
       })
     }
 
-    // Mit einem leichten Initial-Delay starten, damit der Hero zuerst rendert.
-    const startTimer = setTimeout(() => scheduleNext(0), 1500)
+    // 3 s Initial-Delay — Hero und LCP zuerst rendern lassen.
+    const startTimer = setTimeout(() => scheduleNext(0), 3000)
 
     return () => {
       cancelled = true

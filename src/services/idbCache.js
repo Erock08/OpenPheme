@@ -6,7 +6,10 @@
 // sofort: Daten landen synchron im Memory, bevor die erste Suche feuert.
 
 const DB_NAME = 'openpheme'
-const DB_VERSION = 1
+// v2 (2026-05-27): wirft den Cache komplett weg, damit Nutzer mit zuvor
+// gespeicherten leeren Treffer-Listen aus dem Rate-Limit-Bug eine frische
+// Basis bekommen.
+const DB_VERSION = 2
 const STORE = 'gdelt-cache'
 
 let dbPromise = null
@@ -21,9 +24,12 @@ function openDb() {
     const req = indexedDB.open(DB_NAME, DB_VERSION)
     req.onupgradeneeded = () => {
       const db = req.result
-      if (!db.objectStoreNames.contains(STORE)) {
-        db.createObjectStore(STORE, { keyPath: 'key' })
+      // Bei jedem Versions-Upgrade alten Store wegwerfen und neu anlegen —
+      // einfacher als Migrations-Logik und für einen Cache völlig ok.
+      if (db.objectStoreNames.contains(STORE)) {
+        db.deleteObjectStore(STORE)
       }
+      db.createObjectStore(STORE, { keyPath: 'key' })
     }
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)

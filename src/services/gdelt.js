@@ -7,17 +7,18 @@ const GDELT_BASE = 'https://api.gdeltproject.org/api/v2/doc/doc'
 const client = axios.create({
   baseURL: GDELT_BASE,
   timeout: 15000,
+  // Wir akzeptieren auch 429 als „normales" Response, damit unser Code den
+  // Body sauber prüfen und einen sprechenden Fehler werfen kann.
+  validateStatus: (s) => s >= 200 && s < 500,
 })
 
 /* ------------------------------------------------------------------
    Cache: In-Memory + IndexedDB-Persistenz
    ----------------------------------------------------------------- */
 
-const CACHE_TTL_MS = 30 * 60 * 1000 // 30 Minuten — IDB überlebt Reloads, längere TTL sinnvoll
+const CACHE_TTL_MS = 30 * 60 * 1000 // 30 Minuten
 const cache = new Map() // key → { value, expires }
 
-// Beim Modul-Laden den persistenten Cache asynchron hydratisieren.
-// Die Promise speichern wir, damit Hooks darauf warten können, falls nötig.
 let hydrationPromise = null
 export function hydrateCache() {
   if (hydrationPromise) return hydrationPromise
@@ -27,15 +28,12 @@ export function hydrateCache() {
       if (e.expires > now) {
         cache.set(e.key, { value: e.value, expires: e.expires })
       } else {
-        // abgelaufenen Eintrag im Hintergrund aufräumen
         deleteFromIdb(e.key)
       }
     }
   }).catch(() => {})
   return hydrationPromise
 }
-
-// Direkt beim Import starten — fertig bis die erste Anfrage feuert.
 hydrateCache()
 
 function cacheGet(key) {
@@ -52,17 +50,13 @@ function cacheGet(key) {
 function cacheSet(key, value) {
   const expires = Date.now() + CACHE_TTL_MS
   cache.set(key, { value, expires })
-  // Persistieren — fire-and-forget, blockt die Antwort nicht.
   saveToIdb(key, value, expires)
-  // Soft-Limit: Memory-Cache nicht ins Endlose wachsen lassen.
   if (cache.size > 100) {
     const firstKey = cache.keys().next().value
     cache.delete(firstKey)
   }
 }
 
-// Externe Hilfsfunktion — Cache-Check ohne Request, damit Hooks
-// stale-while-revalidate bauen können.
 export function getCached(kind, opts) {
   return cacheGet(cacheKey(kind, opts))
 }
@@ -82,6 +76,25 @@ function cacheKey(kind, opts) {
 }
 
 /* ------------------------------------------------------------------
+   Eigene Fehlertypen — UI kann darauf reagieren.
+   ----------------------------------------------------------------- */
+
+export class GdeltRateLimitError extends Error {
+  constructor() {
+    super('GDELT API rate limit (1 request per 5 seconds). Bitte kurz warten.')
+    this.name = 'GdeltRateLimitError'
+    this.isRateLimit = true
+  }
+}
+
+export class GdeltInvalidResponseError extends Error {
+  constructor(snippet) {
+    super(`GDELT lieferte eine ungültige Antwort: ${snippet}`)
+    this.name = 'GdeltInvalidResponseError'
+  }
+}
+
+/* ------------------------------------------------------------------
    Hilfsfunktionen
    ----------------------------------------------------------------- */
 
@@ -93,8 +106,18 @@ export function parseSeendate(seendate) {
   return new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, +s))
 }
 
+/**
+ * Baut den finalen GDELT-Query-String.
+ * Mehrwörtige Queries mit `OR`/`AND` werden in Klammern gesetzt, damit
+ * GDELT sie als Boolean-Group interpretiert.
+ */
 function composeQuery(query, domains) {
-  const parts = [query.trim()]
+  const cleaned = query.trim()
+  // Wenn OR/AND vorkommt UND die Query nicht schon mit ( anfängt, einklammern.
+  const needsParens = /\s(OR|AND)\s/.test(cleaned) && !cleaned.startsWith('(')
+  const queryPart = needsParens ? `(${cleaned})` : cleaned
+
+  const parts = [queryPart]
   if (domains?.include?.length) {
     parts.push(`(${domains.include.map((d) => `domain:${d}`).join(' OR ')})`)
   }
@@ -104,15 +127,34 @@ function composeQuery(query, domains) {
   return parts.join(' ')
 }
 
+/**
+ * Validiert eine GDELT-Antwort und wirft sprechende Fehler.
+ * GDELT antwortet bei Rate-Limit mit text/plain (nicht JSON) — das müssen
+ * wir explizit abfangen, sonst landet ein leeres Array im Cache und der
+ * User sieht für die nächsten 30 Minuten „keine Treffer".
+ */
+function ensureValidResponse(response, expectKey = 'articles') {
+  const data = response.data
+  // Rate-Limit-Antwort ist ein String, kein Objekt.
+  if (typeof data === 'string') {
+    if (data.includes('limit requests') || response.status === 429) {
+      throw new GdeltRateLimitError()
+    }
+    throw new GdeltInvalidResponseError(data.slice(0, 200))
+  }
+  // Auch JSON-Antworten ohne den erwarteten Key sind ungültig.
+  if (typeof data !== 'object' || data === null) {
+    throw new GdeltInvalidResponseError('keine JSON-Antwort')
+  }
+  return data
+}
+
 /* ------------------------------------------------------------------
    API-Aufrufe
    ----------------------------------------------------------------- */
 
 /**
  * Hauptfunktion: Artikelsuche mit Cache + Cancellation.
- *
- * @param {object} opts
- * @param {AbortSignal} [opts.signal] — bricht den Request ab, wenn das Signal feuert.
  */
 export async function searchArticles({
   query,
@@ -127,7 +169,9 @@ export async function searchArticles({
   const cleaned = (query || '').trim()
   if (!cleaned) return []
 
-  const key = cacheKey('articles', { query: cleaned, sort, sourceLang, sourceCountry, timespan, maxRecords, domains })
+  const key = cacheKey('articles', {
+    query: cleaned, sort, sourceLang, sourceCountry, timespan, maxRecords, domains,
+  })
   const cached = cacheGet(key)
   if (cached) return cached
 
@@ -144,8 +188,15 @@ export async function searchArticles({
   if (timespan) params.timespan = timespan
 
   const response = await client.get('', { params, signal })
-  const articles = (response.data?.articles ?? []).map(normalizeArticle)
-  cacheSet(key, articles)
+  const data = ensureValidResponse(response, 'articles')
+  const articles = (data.articles ?? []).map(normalizeArticle)
+
+  // Wichtig: leere Treffer NICHT cachen. Wenn GDELT 0 zurückgibt, ist das
+  // oft transient (Rate-Limit, kurze Indexlücke). Beim nächsten Versuch
+  // könnte es Ergebnisse geben.
+  if (articles.length > 0) {
+    cacheSet(key, articles)
+  }
   return articles
 }
 
@@ -153,12 +204,7 @@ export async function searchArticles({
  * Volumen-Zeitprofil — wird vom Bauhaus-Bar-Chart konsumiert.
  */
 export async function fetchTimeline({
-  query,
-  sourceLang,
-  sourceCountry,
-  domains,
-  timespan = '1w',
-  signal,
+  query, sourceLang, sourceCountry, domains, timespan = '1w', signal,
 } = {}) {
   const cleaned = (query || '').trim()
   if (!cleaned) return []
@@ -177,12 +223,13 @@ export async function fetchTimeline({
   if (sourceCountry) params.sourcecountry = sourceCountry
 
   const response = await client.get('', { params, signal })
-  const series = response.data?.timeline?.[0]?.data ?? []
+  const data = ensureValidResponse(response, 'timeline')
+  const series = data.timeline?.[0]?.data ?? []
   const result = series.map((p) => ({
     date: parseSeendate(p.date) || new Date(p.date),
     value: Number(p.value) || 0,
   }))
-  cacheSet(key, result)
+  if (result.length > 0) cacheSet(key, result)
   return result
 }
 
@@ -190,19 +237,14 @@ export async function fetchTimeline({
  * Aggregierter Tone für die Sentiment-Badge.
  */
 export async function fetchToneSummary({
-  query,
-  sourceLang,
-  sourceCountry,
-  domains,
-  timespan = '1w',
-  signal,
+  query, sourceLang, sourceCountry, domains, timespan = '1w', signal,
 } = {}) {
   const cleaned = (query || '').trim()
   if (!cleaned) return null
 
   const key = cacheKey('tone', { query: cleaned, sourceLang, sourceCountry, timespan, domains })
   const cached = cacheGet(key)
-  if (cached) return cached
+  if (cached !== null) return cached
 
   const params = {
     query: composeQuery(cleaned, domains),
@@ -214,11 +256,10 @@ export async function fetchToneSummary({
   if (sourceCountry) params.sourcecountry = sourceCountry
 
   const response = await client.get('', { params, signal })
-  const series = response.data?.timeline?.[0]?.data ?? []
-  if (!series.length) {
-    cacheSet(key, null)
-    return null
-  }
+  const data = ensureValidResponse(response, 'timeline')
+  const series = data.timeline?.[0]?.data ?? []
+  if (!series.length) return null
+
   const sum = series.reduce((acc, p) => acc + (Number(p.value) || 0), 0)
   const avg = sum / series.length
   const result = {
@@ -232,7 +273,6 @@ export async function fetchToneSummary({
 
 /**
  * Cache komplett leeren — Memory + IndexedDB.
- * Wird z. B. nach einem manuellen „Aktualisieren"-Klick aufgerufen.
  */
 export function clearGdeltCache() {
   cache.clear()
