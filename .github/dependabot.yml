@@ -1,33 +1,19 @@
 version: 2
 updates:
   # NPM-Dependencies einmal pro Woche prüfen, gruppiert nach Minor/Patch.
-  # Major-Updates für Framework-Packages werden explizit ignoriert —
-  # die brauchen eigene Migrations-PRs mit manueller Validierung.
+  # ALLE Major-Updates werden ignoriert — die brauchen eigene Migrations-PRs
+  # mit manueller Validierung (React, Vite, Tailwind, ESLint, Lucide etc.
+  # ändern beim Major regelmäßig Config-Format oder API).
+  # Wenn ein bestimmter Major-Bump trotzdem gewünscht ist: einzelnen
+  # Ignore-Eintrag temporär hinzufügen oder manuell via `npm install`.
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
-    # Major-Updates für Packages mit historisch breaking changes
-    # ignorieren — manuelles Update wenn nötig (z. B. React 19, Vite 7+,
-    # Tailwind 4, ESLint 10 ändern Config-Format / API).
     ignore:
-      - dependency-name: "react"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "react-dom"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "vite"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@vitejs/plugin-react"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "tailwindcss"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "eslint"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@eslint/js"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "eslint-plugin-*"
+      - dependency-name: "*"
         update-types: ["version-update:semver-major"]
     groups:
       dev-dependencies:
