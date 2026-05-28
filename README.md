@@ -44,8 +44,8 @@ Benannt nach **Pheme**, der griechischen Göttin des Gerüchts und der Nachricht
 ## Schnellstart
 
 ```bash
-git clone https://github.com/Erock08/OpenPheme.git
-cd OpenPheme
+git clone https://github.com/<your-org>/openpheme.git
+cd openpheme
 npm install
 npm run dev
 ```
@@ -164,8 +164,10 @@ Pull Requests willkommen! Siehe [ROADMAP.md](ROADMAP.md) für geplante Features.
 
 ## Lizenz
 
-[MIT](LICENSE) © 2026 Erock08
+[MIT](LICENSE) © 2026 The OpenPheme Contributors
 
 ## Credits
 
-- Daten: [GDELT Project](https://www.gdeltproject.org/)
+> This work uses data from The GDELT Project™ ([gdeltproject.org](https://www.gdeltproject.org/)).
+> GDELT-Daten sind frei nutzbar mit Quellenangabe; Artikel-Links führen
+> direkt zur Original-Quelle.

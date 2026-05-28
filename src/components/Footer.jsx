@@ -1,7 +1,8 @@
 import PhemeLogo from './PhemeLogo.jsx'
 import { useT } from '../i18n/LangProvider.jsx'
+import { REPO_URL, APP_NAME } from '../config.js'
 
-const REPO = 'https://github.com/Erock08/OpenPheme'
+const REPO = REPO_URL
 
 export default function Footer() {
   const t = useT()
@@ -53,7 +54,7 @@ export default function Footer() {
         ))}
       </div>
       <div className="border-t border-paper/20 px-7 py-4 flex justify-between items-center font-mono text-[11px] tracking-[0.6px] text-paper/60">
-        <span>v0.2.0 · open-pheme.vercel.app</span>
+        <span>v0.2.0 · {APP_NAME}</span>
         <span>powered by GDELT 2.1 · MIT · {new Date().getFullYear()}</span>
       </div>
     </footer>

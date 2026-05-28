@@ -27,8 +27,8 @@ schneller, werbefreier, transparenter News-Reader auf Basis der
 ## Erste Schritte
 
 ```bash
-git clone https://github.com/Erock08/OpenPheme.git
-cd OpenPheme
+git clone https://github.com/<your-org>/openpheme.git
+cd openpheme
 nvm use            # liest .nvmrc → Node 22
 npm install
 npm run dev        # localhost:5173

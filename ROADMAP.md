@@ -1,6 +1,6 @@
 # OpenPheme Roadmap
 
-Geplante Funktionen und Verbesserungen für OpenPheme. Vorschläge sind willkommen — gerne als [Issue](https://github.com/Erock08/OpenPheme/issues) oder Pull Request einreichen.
+Geplante Funktionen und Verbesserungen für OpenPheme. Vorschläge sind willkommen — gerne als Issue oder Pull Request gegen den aktiven Fork einreichen.
 
 Status-Legende: ✅ erledigt · 🟡 in Arbeit · ⚪️ geplant · 💡 Idee
 

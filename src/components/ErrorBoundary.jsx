@@ -1,4 +1,5 @@
 import { Component } from 'react'
+import { REPO_URL } from '../config.js'
 
 /**
  * ErrorBoundary — fängt unerwartete Render-Fehler und zeigt eine
@@ -61,7 +62,7 @@ export default class ErrorBoundary extends Component {
               Seite neu laden
             </button>
             <a
-              href="https://github.com/Erock08/OpenPheme/issues/new"
+              href={`${REPO_URL}/issues/new`}
               target="_blank"
               rel="noopener noreferrer"
               className="font-mono text-[13px] text-ink underline underline-offset-4"

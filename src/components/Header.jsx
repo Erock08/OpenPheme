@@ -2,9 +2,7 @@ import { Github } from 'lucide-react'
 import PhemeLogo from './PhemeLogo.jsx'
 import LangPicker from './LangPicker.jsx'
 import { useT } from '../i18n/LangProvider.jsx'
-
-// Zentrale Repo-URL für GitHub-Button.
-const REPO = 'https://github.com/Erock08/OpenPheme'
+import { REPO_URL, REPO_LABEL } from '../config.js'
 
 // Sticky-Header mit Logo, Nav-Items (News/Stocks/About), LangPicker und GitHub-Button.
 // `route` markiert den aktiven Reiter optisch (blauer Unterstrich).
@@ -53,7 +51,7 @@ export default function Header({ onLogo, route, onNav }) {
           <LangPicker />
 
           <a
-            href={`${REPO}/wiki`}
+            href={`${REPO_URL}/wiki`}
             target="_blank"
             rel="noopener noreferrer"
             className="hidden lg:inline font-mono text-[13px] tracking-wide text-ink border-b border-transparent hover:border-ink pb-0.5"
@@ -69,14 +67,14 @@ export default function Header({ onLogo, route, onNav }) {
             {t.nav.api}
           </a>
           <a
-            href={REPO}
+            href={REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 px-3.5 py-2 border-[1.5px] border-ink bg-ink text-paper no-underline font-mono text-[13px] font-medium tracking-wide"
           >
             <Github size={14} strokeWidth={2} />
             <span className="hidden sm:inline">github</span>
-            <span className="hidden lg:inline opacity-50">/OpenPheme</span>
+            <span className="hidden lg:inline opacity-50">{REPO_LABEL}</span>
           </a>
         </nav>
       </div>
