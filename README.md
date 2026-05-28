@@ -1,173 +1,150 @@
-# OpenPheme
+<p align="center">
+  <img src="public/favicon.svg" width="72" alt="OpenPheme">
+</p>
 
-> Globale Nachrichten. Offen. Transparent.
+<h1 align="center">OpenPheme</h1>
 
-OpenPheme ist ein quelloffener News-Reader für das [GDELT-Projekt](https://www.gdeltproject.org/) — Echtzeitsuche in der Weltpresse, ohne Werbung, ohne Algorithmus, ohne Meinungsspalte.
+<p align="center">
+  <em>Globale Nachrichten. Offen. Transparent.</em>
+</p>
 
-Benannt nach **Pheme**, der griechischen Göttin des Gerüchts und der Nachricht.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1734B8.svg" alt="MIT License"></a>
+  <a href="https://www.gdeltproject.org/"><img src="https://img.shields.io/badge/powered%20by-GDELT-E63946.svg" alt="Powered by GDELT"></a>
+  <a href="https://claude.ai/code"><img src="https://img.shields.io/badge/built%20with-Claude%20Code-D97757.svg" alt="Built with Claude Code"></a>
+</p>
+
+<p align="center">
+  <a href="https://open-pheme.vercel.app"><b>Demo</b></a> ·
+  <a href="ROADMAP.md">Roadmap</a> ·
+  <a href="CONTRIBUTING.md">Beitragen</a> ·
+  <a href="SECURITY.md">Security</a>
+</p>
 
 ---
 
-## ✨ Features (v0.2)
+OpenPheme ist ein quelloffener News-Reader für das [GDELT Project](https://www.gdeltproject.org/).
+Er durchsucht 250 000+ Nachrichtenquellen weltweit in Echtzeit und zeigt die Treffer
+ohne Tracking, Cookies oder algorithmische Sortierung dazwischenzuschalten. Jeder
+Artikel führt direkt zur Originalquelle.
 
-### Nachrichten
-- 🌍 **Echtzeit-Suche** über die GDELT 2.1 Doc-API (250 000+ Quellen weltweit)
-- 🔎 **Filter** nach Sprache, Land, Sortierung (Datum / Relevanz) und **Quelle** (DE-Qualitätspresse, Int. Quality, eigene Domain-Liste)
-- 📈 **Timeline-Diagramm** — Artikelvolumen pro Tag als Bauhaus-Balkenchart
-- 🌡️ **Aggregierter Sentiment-Badge** über der Trefferliste (via GDELT `timelinetone`)
-- 🖼️ **Bildvorschau** auf Karten — GDELT-`socialimage` mit Bauhaus-Crop
-- 🧭 **Themen-Detailseiten** mit eigenen URL-Routen (`#/topic/klima` etc.)
+Benannt nach Pheme, der griechischen Göttin des Gerüchts und der Nachricht.
 
-### Aktien
-- 📊 **Stocks-Reiter** mit Live-Indizes (S&P, Nasdaq, Dow, DAX, Nikkei, FTSE)
-- 📉 **Interaktives Chart** mit Range-Tabs (1D / 5D / 1M / 3M / 1Y / ALL)
-- 👀 **Watchlist** mit 8 Aktien — Klick wechselt den Chart
-- 📰 **Marktnachrichten** zur ausgewählten Aktie, live aus GDELT
+## Features
 
-### UX
-- 🌐 **5 UI-Sprachen** — Deutsch, Englisch, Französisch, Spanisch, Japanisch (LangPicker im Header)
-- ⌨️ **Tastatur-Shortcuts** — `/` fokussiert Suche, `g h` Home, `g s` Stocks, `Esc` schließt
-- 🎨 **Bauhaus-Editorial-Design** — Instrument Serif + Space Grotesk + JetBrains Mono, harte Schatten, keine abgerundeten Ecken
-- ⚡ **Skeleton-Loading-States** + „Off-Air"-Empty-State-Illustration
-- 🛡️ **Kein Tracking, keine Cookies, keine Werbung**
-- 🧩 **MIT-lizenziert** — beliebig self-hostbar und forkbar
+- Volltext-Suche über die [GDELT 2.1 Doc-API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/)
+- Filter nach Sprache, Land, Sortierung (Datum / Relevanz) und Quelle (DE-Qualitätspresse, International, eigene Domain-Liste)
+- Themen-Routen mit URL-Hash (`#/topic/klima`, `#/topic/tech` …)
+- Aktien-Tab mit Watchlist, interaktivem Chart und GDELT-Marktnachrichten zur aktiven Aktie
+- Volumen- und Tonalitäts-Indikator pro Suche (`timelinevol` + `timelinetone`)
+- Tastatur-Shortcuts: `/` fokussiert Suche, `g h` Home, `g s` Stocks, `Esc` schließt
+- 5 UI-Sprachen — DE / EN / FR / ES / JA
+- IndexedDB-Cache überlebt Page-Reloads, Hover-Prefetch macht häufige Klicks instant
 
-## Tech-Stack
-
-- **React 18** + **Vite 5**
-- **Tailwind CSS 3** (Bauhaus-Palette als CSS-Variablen austauschbar)
-- **Axios** für API-Anfragen
-- **Lucide React** für Icons
-- **Keine externe Routing-Bibliothek** — minimaler Hash-Router
-- **Keine i18n-Bibliothek** — eigener React-Context mit localStorage-Persistenz
-
-## Schnellstart
+## Quickstart
 
 ```bash
-git clone https://github.com/<your-org>/openpheme.git
+git clone <repository-url>
 cd openpheme
 npm install
-npm run dev
+npm run dev          # localhost:5173
 ```
 
-Dev-Server läuft danach auf [http://localhost:5173](http://localhost:5173).
-
-### Produktions-Build
-
-Der Build benötigt **Node 18, 20 oder 22** — Node 23 und 24 hängen aktuell
-bei Vite + Rollup in der Transform-Phase ([bekanntes Issue](https://github.com/vitejs/vite/issues)).
-
-**Mit nvm (empfohlen):**
+Der Production-Build erfordert **Node 18, 20 oder 22** — Vite + Rollup hängen aktuell
+auf Node 23+ in der Transform-Phase. `.nvmrc` legt Node 22 fest:
 
 ```bash
-nvm install 22       # einmalig
-nvm use              # liest .nvmrc → Node 22
-npm install          # Dependencies für Node 22 neu auflösen
-npm run build        # erzeugt dist/
-npm run preview      # bedient dist/ lokal zum Testen
-```
-
-**Ohne nvm, mit Homebrew:**
-
-```bash
-brew install node@22
-export PATH="/opt/homebrew/opt/node@22/bin:$PATH"
-npm install
+nvm use
 npm run build
+npm run preview      # localhost:4173 — viel schneller als der Dev-Server
 ```
 
-Der gebaute `dist/`-Ordner lädt im Browser 3–5× schneller als der Dev-Server,
-weil Vite alle Module bundlet, minifiziert und tree-shaked.
+## Stack
 
-## Tastatur-Shortcuts
+React 18 · Vite 6 · Tailwind CSS 3 · Axios · Lucide React.
+Kein Backend, kein TypeScript, kein externer Router. Alles, was OpenPheme im Browser
+braucht, sind diese fünf Pakete plus die GDELT-API.
 
-| Taste | Aktion |
-| --- | --- |
-| `/` | Suche fokussieren |
-| `Esc` | Suchfeld leeren / Modal schließen |
-| `g h` | Zur Startseite |
-| `g s` | Zum Aktien-Bereich |
-
-## URL-Routen
-
-| Hash | Seite |
-| --- | --- |
-| `#/` oder leer | Startseite mit Hero |
-| `#/search?q=…` | Suchergebnisse |
-| `#/topic/<id>` | Themen-Detailseite (`klima`, `tech`, `politics`, …) |
-| `#/stocks` | Aktien-Reiter |
-| `#/about` | Manifest auf der Startseite |
-
-## Projektstruktur
+## Architektur
 
 ```
-openpheme/
-├── public/                  # statische Assets (Favicon)
-├── src/
-│   ├── components/          # alle UI-Komponenten (Header, SearchBar, Cards …)
-│   ├── screens/             # HomeScreen, ResultsScreen, StocksScreen
-│   ├── i18n/                # Sprach-Wörterbücher + LangProvider
-│   ├── router/              # minimaler Hash-Router
-│   ├── hooks/               # useGdelt, useTimeline, useToneSummary, useKeyboardShortcuts
-│   ├── services/
-│   │   └── gdelt.js         # GDELT-API-Client (artlist + timelinevol + timelinetone)
-│   ├── data/
-│   │   └── stocks.js        # Indizes, Watchlist, pseudo-Walk
-│   ├── App.jsx              # Layout + Router + globale Shortcuts
-│   ├── index.css            # Tailwind + CSS-Variablen + Animationen
-│   └── main.jsx
-├── index.html
-├── tailwind.config.js
-├── vite.config.js
-└── package.json
+src/
+├── components/   UI-Bausteine (Header, SearchBar, ArticleCard, FilterBar …)
+├── screens/      HomeScreen · ResultsScreen · StocksScreen (lazy)
+├── hooks/        useGdelt · useTimeline · useToneSummary · useDebounce · useKeyboard
+├── services/     gdelt.js — API-Client + Cache · idbCache.js — IndexedDB-Persistenz
+├── i18n/         translations.js · LangProvider.jsx
+└── router/       useHashRoute.js
 ```
 
-## API
+**Warum so klein?** GDELT macht das Daten-Heavy-Lifting; OpenPheme ist eine reine
+Präsentations-Schicht. Drei Bauentscheidungen, die zählen:
 
-OpenPheme spricht die [GDELT Doc 2.1 API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/) direkt aus dem Browser — kein eigenes Backend erforderlich.
+1. **Cache-Strategie.** GDELT erzwingt 1 Request alle 5 Sekunden. Jede API-Antwort
+   landet im In-Memory-Cache (5 Min TTL) und wird parallel in IndexedDB persistiert,
+   damit auch ein Reload aus dem Cache kommt. Leere Antworten werden bewusst nicht
+   gecached — sie sind oft transient (Rate-Limit, kurze Indexlücke), und ein
+   stale-`[]` würde die UX für die nächste halbe Stunde vergiften.
+2. **Stale-while-revalidate.** Bei Filter-Wechseln bleibt die Trefferliste sichtbar
+   und ein subtiler Refresh-Indikator zeigt den Hintergrund-Fetch — kein
+   Skeleton-Flash.
+3. **Deferred secondary calls.** Timeline und aggregierter Tone werden erst
+   gefetched, nachdem die Artikel-Liste da ist. Time-to-First-Content sinkt um
+   ~30–50 %.
 
-Genutzte Modi:
-- `mode=artlist` — Artikelliste mit Domain, Land, Datum, Bild
-- `mode=timelinevol` — Artikelvolumen pro Tag (für das Bauhaus-Balkenchart)
-- `mode=timelinetone` — durchschnittliche Tonalität (für den Sentiment-Badge)
+Details: [`src/services/gdelt.js`](src/services/gdelt.js) und
+[`src/hooks/useGdelt.js`](src/hooks/useGdelt.js).
 
-Beispielanfrage:
+## Konfiguration
 
-```
-https://api.gdeltproject.org/api/v2/doc/doc
-  ?query=klima (domain:spiegel.de OR domain:zeit.de)
-  &mode=artlist
-  &format=json
-  &maxrecords=25
-  &sort=DateDesc
-```
+Build-Zeit-Variablen — lokal in `.env.local`, im Deploy via Vercel oder ähnliches:
 
-Die gesamte API-Logik liegt in [`src/services/gdelt.js`](src/services/gdelt.js).
+| Variable | Default | Zweck |
+| --- | --- | --- |
+| `VITE_REPO_URL` | `https://github.com/openpheme/openpheme` | GitHub-Button im Header und Footer |
+| `VITE_REPO_LABEL` | `/openpheme` | Anzeige hinter dem Button |
+| `VITE_APP_NAME` | `OpenPheme` | Statuszeile im Footer |
+
+Vorlage: [`.env.example`](.env.example).
 
 ## Farbpalette anpassen
 
-Alle Farbtokens sind CSS-Variablen in [`src/index.css`](src/index.css). Beispiel: andere Akzentfarbe einsetzen:
+Alle Farben sind CSS-Variablen in [`src/index.css`](src/index.css). Tailwind nutzt
+sie über `rgb(var(--x-rgb) / <alpha-value>)`, sodass Alpha-Modifier wie `bg-ink/70`
+korrekt funktionieren. Bauhaus-Blau durch etwas anderes ersetzen:
 
 ```css
 :root {
-  --blue: #2347E5;  /* Bauhaus-Blau ersetzen → alles aktualisiert sich */
+  --blue-rgb: 35 71 229;   /* anpassen → die ganze App folgt */
 }
 ```
 
-## Self-Hosting
+## Mitmachen
 
-Das gebaute `dist/`-Verzeichnis ist eine reine statische Single-Page-App und läuft auf jedem statischen Hoster (Netlify, Vercel, Cloudflare Pages, GitHub Pages, eigener NGINX).
+Issues und PRs sind willkommen. Vor dem PR ein Blick in
+[CONTRIBUTING.md](CONTRIBUTING.md) und die [Roadmap](ROADMAP.md). Sicherheits-Issues
+bitte **privat** über [SECURITY.md](SECURITY.md) melden, nicht als öffentliches Issue.
 
-## Beitragen
+CI prüft Lint + Build bei jedem PR (Node 22). Dependabot schlägt nur Minor- und
+Patch-Updates vor; Major-Bumps werden manuell gemacht.
 
-Pull Requests willkommen! Siehe [ROADMAP.md](ROADMAP.md) für geplante Features.
+## Acknowledgements
+
+OpenPheme entstand als Experiment, wie weit man mit einem KI-Pair-Programming-Partner
+und einem KI-Design-Tool kommt:
+
+- **[Claude Code](https://claude.com/claude-code)** war der Dev-Partner — von der
+  Vite-Initialisierung über die GDELT-Integration bis zu IndexedDB-Cache und
+  CI-Pipeline.
+- **[Claude Design](https://claude.com/product/claude-design)** war die Prototyping-Umgebung — der gesamte
+  Bauhaus-editoriale Look wurde dort iteriert (zwei Design-Bundles) und
+  anschließend nach React + Tailwind portiert. Auch das Pheme-Logo
+  (Mappen + Herold-Trompete) kam von dort.
+
+> This work uses data from The GDELT Project™
+> ([gdeltproject.org](https://www.gdeltproject.org/)). GDELT-Daten sind frei nutzbar
+> mit Quellenangabe; Artikel-Links führen direkt zur Originalquelle.
 
 ## Lizenz
 
-[MIT](LICENSE) © 2026 The OpenPheme Contributors
-
-## Credits
-
-> This work uses data from The GDELT Project™ ([gdeltproject.org](https://www.gdeltproject.org/)).
-> GDELT-Daten sind frei nutzbar mit Quellenangabe; Artikel-Links führen
-> direkt zur Original-Quelle.
+[MIT](LICENSE).

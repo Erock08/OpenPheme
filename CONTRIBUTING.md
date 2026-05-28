@@ -1,85 +1,74 @@
-# Contributing to OpenPheme
+# Contributing
 
-Vielen Dank, dass du beitragen möchtest! 🎉
+Danke fürs Vorbeischauen.
 
-OpenPheme ist ein kleines Open-Source-Projekt mit klarem Fokus: ein
-schneller, werbefreier, transparenter News-Reader auf Basis der
-[GDELT-API](https://www.gdeltproject.org/).
+OpenPheme ist absichtlich klein: ein werbefreier, transparenter Reader für die
+GDELT-API. Damit das so bleibt, hier ein paar Richtlinien, was reinpasst und wie
+ein PR durchgeht.
 
-## Was passt rein, was nicht?
+## Was passt rein
 
-**Gerne gesehen:**
-- Bugfixes (mit Reproduktion im Issue)
-- Neue UI-Sprachen (Schritt: `src/i18n/translations.js`)
-- Performance-Verbesserungen
-- Accessibility-Fixes (a11y / WCAG)
-- Neue Filter / Sortier-Optionen, die GDELT unterstützt
-- Tests (es gibt aktuell keine — gerne ändern!)
-- Verbesserung der Doku
+- Bugfixes mit Reproduktion im Issue
+- Neue UI-Sprachen (eine zusätzliche Top-Level-Datei in `src/i18n/translations.js`)
+- Performance- und Accessibility-Verbesserungen
+- Neue GDELT-Modi oder Filteroptionen, die die API ohnehin unterstützt
+- Tests — gibt's aktuell keine, jeder Anfang hilft
+- Doku-Korrekturen
 
-**Passt eher nicht rein:**
-- Tracking / Analytics jeder Art
+## Was eher nicht
+
+- Tracking, Analytics, Cookies jeder Art
+- Personalisierte Algorithmen oder algorithmische Feed-Sortierung
 - Werbung
-- Personalisierte Algorithmen / Feed-Sortierung
-- Schwere Frameworks (z. B. Redux, MobX) — wir bleiben minimal
-- TypeScript-Migration ohne vorherigen RFC
+- State-Management-Bibliotheken (Redux, MobX, Zustand …) — der lokale State reicht
+- TypeScript-Migration ohne vorherigen RFC im Issue-Tracker
 
-## Erste Schritte
+## Setup
 
 ```bash
-git clone https://github.com/<your-org>/openpheme.git
+git clone <repository-url>
 cd openpheme
-nvm use            # liest .nvmrc → Node 22
+nvm use            # Node 22, siehe .nvmrc
 npm install
-npm run dev        # localhost:5173
+npm run dev
 ```
 
-## Vor dem PR
+Vor dem PR:
 
 ```bash
-npm run lint       # ESLint muss sauber durchlaufen
-npm run build      # Production-Build muss erfolgreich sein
+npm run lint
+npm run build
 ```
 
-CI prüft beides automatisch bei jedem PR.
+CI prüft beides bei jedem Push und PR.
 
-## Code-Konventionen
+## Konventionen
 
-- **Sprache der Code-Kommentare:** Deutsch (Projektsprache)
-- **UI-Strings:** keine hartcodierten Strings in Komponenten — alle
-  übersetzbaren Strings gehören in `src/i18n/translations.js`
-- **Farben:** keine hartcodierten Hex-Werte — immer über die
-  CSS-Variablen / Tailwind-Tokens (`bg-blue`, `text-ink`, …)
-- **Komponenten:** eine Komponente pro Datei, Export als default
-- **Hooks:** in `src/hooks/`, Datei beginnt mit `use…`
-- **Keine `console.log`** im finalen Code (Lint-Warning); `console.error`
-  ist ok für echte Fehler
+- **Code-Kommentare auf Deutsch** (Projektsprache; UI-Strings selbst sind übersetzt)
+- **Keine hartcodierten UI-Strings** — alles in `src/i18n/translations.js`
+- **Keine hartcodierten Farben** — Tailwind-Tokens oder CSS-Variablen
+- **Eine Komponente pro Datei**, Default-Export
+- **Hooks** in `src/hooks/`, Dateiname beginnt mit `use…`
+- **Kein `console.log`** im finalen Code (`console.error` ist okay für echte Fehler)
 
 ## Commits
 
-[Conventional Commits](https://www.conventionalcommits.org/):
-
-- `feat:` neues Feature
-- `fix:` Bugfix
-- `perf:` Performance-Verbesserung
-- `refactor:` Refactor ohne Verhaltensänderung
-- `docs:` nur Doku
-- `chore:` Tooling, CI, Build
+[Conventional Commits](https://www.conventionalcommits.org/) — `feat:`, `fix:`,
+`perf:`, `refactor:`, `docs:`, `chore:`.
 
 ## PR-Prozess
 
-1. Fork erstellen, eigenen Branch (`feat/xy`, `fix/xy`)
-2. PR gegen `main` aufmachen, PR-Template ausfüllen
+1. Branch (`feat/...` oder `fix/...`), PR gegen `main`
+2. PR-Template ausfüllen, Issue verlinken
 3. CI muss grün sein
-4. Review abwarten — wir versuchen, innerhalb von 7 Tagen zu reagieren
+4. Review innerhalb von 7 Tagen — sonst gerne einen freundlichen Ping
 
 ## Verhalten
 
-Wir orientieren uns am
-[Contributor Covenant](https://www.contributor-covenant.org/) —
-respektvoll, sachlich, willkommen heißend.
+Wir orientieren uns am [Contributor Covenant](https://www.contributor-covenant.org/).
+Sei freundlich, bleib sachlich, geh davon aus dass die andere Person es gut meint.
 
 ## Lizenz
 
-Mit deinem PR stimmst du zu, dass dein Beitrag unter der
-[MIT-Lizenz](LICENSE) veröffentlicht wird.
+Mit deinem PR stimmst du zu, dass dein Beitrag unter der [MIT-Lizenz](LICENSE)
+veröffentlicht wird.

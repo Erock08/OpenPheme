@@ -1,51 +1,60 @@
-# OpenPheme Roadmap
+# Roadmap
 
-Geplante Funktionen und Verbesserungen für OpenPheme. Vorschläge sind willkommen — gerne als Issue oder Pull Request gegen den aktiven Fork einreichen.
+Was schon drin ist, was als Nächstes kommt, und was noch ungeplant in der Ideen-Schublade
+liegt. Vorschläge gerne als Issue oder PR.
 
-Status-Legende: ✅ erledigt · 🟡 in Arbeit · ⚪️ geplant · 💡 Idee
+Status: ✅ released · 🟡 in Arbeit · ⚪️ geplant · 💡 Idee
 
 ---
 
 ## v0.1 — MVP
 
-- ✅ GDELT-API-Anbindung (artlist, JSON)
+- ✅ GDELT-Anbindung (`mode=artlist`)
 - ✅ Hero-Suche mit Layout-Shift auf Ergebnis-Ansicht
-- ✅ Responsives Karten-Grid (3 / 2 / 1 Spalten)
-- ✅ Skeleton-Loading-States
-- ✅ Empty-State mit „Off-Air"-Illustration
-- ✅ Fehlerzustand mit Retry-Button
-- ✅ Filter: Sprache, Land, Sortierung (Datum / Relevanz)
-- ✅ Bauhaus-Design mit austauschbarer Farbpalette
-- ✅ Eigenes Pheme-Logo (Mappen + Herold-Trompete)
+- ✅ Responsives Karten-Grid, Skeleton-Loading, Empty- und Error-States
+- ✅ Filter: Sprache, Land, Sortierung
+- ✅ Bauhaus-editoriales Design mit austauschbarer Farbpalette
+- ✅ Pheme-Logo (Mappen + Herold-Trompete)
 
-## v0.2 — Comfort & Content (aktuell)
+## v0.2 — Comfort & Content *(aktuelle Version)*
 
-- ✅ **5 UI-Sprachen** — Deutsch, Englisch, Französisch, Spanisch, Japanisch + LangPicker im Header (localStorage-Persistenz)
-- ✅ **Tastatur-Shortcuts** — `/`, `Esc`, `g h`, `g s` + Hint-Overlay unten rechts
-- ✅ **Aggregierter Sentiment-Badge** — zweiter API-Call gegen `mode=timelinetone`
-- ✅ **Themen-Detailseiten** mit Hash-Routing (`#/topic/klima`, `#/topic/tech`, …) und Preset-Queries
-- ✅ **GDELT-Bildvorschau** (`socialimage`) auf Karten mit Bauhaus-Crop und Fallback auf Farbblock
-- ✅ **Timeline-Visualisierung** — Artikelvolumen pro Tag als Bauhaus-Balkenchart (`mode=timelinevol`)
-- ✅ **Quellenfilter** mit Domain-Whitelist (DE-Qualitätspresse, International, Custom)
-- ✅ **Stocks-Reiter** mit Indizes, interaktivem Chart, Watchlist und Live-GDELT-Marktnachrichten
+- ✅ 5 UI-Sprachen (DE / EN / FR / ES / JA) mit LangPicker
+- ✅ Tastatur-Shortcuts (`/`, `g h`, `g s`, `Esc`) + Hint-Overlay
+- ✅ Themen-Detailseiten via Hash-Routing
+- ✅ GDELT-Bildvorschau auf Karten (Bauhaus-Crop, Fallback auf Farbblock)
+- ✅ Timeline-Visualisierung (`mode=timelinevol`)
+- ✅ Aggregierter Tone-Badge (`mode=timelinetone`)
+- ✅ Domain-Whitelist (DE-Qualitätspresse, International, eigene Domains)
+- ✅ Stocks-Tab mit Watchlist, Charts, Live-GDELT-Marktnachrichten und Stock-Suche
+- ✅ Performance: In-Memory + IndexedDB-Cache, Stale-while-revalidate, Hover-Prefetch, Idle-Prefetch, Code-Splitting
+- ✅ Security: CSP, HSTS, ErrorBoundary, Domain-Input-Validierung
+- ✅ OSS-Infrastruktur: ESLint, GitHub Actions CI, Dependabot, Issue-Templates, SECURITY.md
 
 ## v0.3 — Komfort II
 
-- ⚪️ **Suchhistorie** im LocalStorage (letzte 10 Anfragen als Chips unter der Suchleiste)
-- ⚪️ **Paginierung** — Lade-mehr-Button für > 25 Treffer
-- ⚪️ **Dark-Mode** — Toggle im Header (Ink-on-Cream invertiert)
-- ⚪️ **URL-Sync für Filter** — Filter-Zustand im Hash mitführen, damit komplette Such-States teilbar sind
-- ⚪️ **Echte Marktdaten** im Stocks-Reiter (Finnhub / Twelve Data API)
-- ⚪️ **Per-Artikel-Sentiment** wenn GDELT-Artlist Tone exponiert (oder via Side-Call)
+- ⚪️ Suchhistorie im LocalStorage (letzte 10 Anfragen als Chips unter der Suchleiste)
+- ⚪️ Paginierung — Lade-mehr-Button für > 15 Treffer
+- ⚪️ Dark-Mode-Toggle im Header (Ink-on-Cream invertiert)
+- ⚪️ URL-Sync für Filter — Filter-Zustand im Hash mitführen, damit Such-States teilbar sind
+- ⚪️ Self-Hosting der Fonts (statt Google Fonts) für strengere CSP
+- ⚪️ Echte Marktdaten im Stocks-Reiter (Finnhub, Twelve Data, Alpha Vantage …)
+- ⚪️ Per-Artikel-Sentiment, falls GDELT-Artlist Tone direkt liefert oder über Side-Call sinnvoll
 
 ## v0.4 — Plattform
 
-- ⚪️ **PWA** — installierbar, Offline-Caching der zuletzt gelesenen Artikel
-- ⚪️ **RSS-Export** je Suchanfrage
-- ⚪️ **Self-Host-Guide** mit Docker-Image
-- ⚪️ **GitHub-Actions-CI** — Lint, Build, Lighthouse
-- ⚪️ **GitHub Pages Deployment** als Live-Demo
+- ⚪️ PWA — installierbar, Offline-Caching der zuletzt gelesenen Artikel
+- ⚪️ RSS-Export je Suchanfrage und je Topic-Route
+- ⚪️ Self-Hosting-Guide mit Docker-Image und nginx-Config
+- ⚪️ GitHub-Pages-Deployment als alternative Live-Demo
+- ⚪️ Stock-Tracker mit echten Markt-APIs
+
+## Ideen ohne Versionsnummer
+
+- 💡 Benachrichtigung wenn neue Treffer zu einer gespeicherten Suche auftauchen
+- 💡 Vergleichs-Modus: zwei Topics nebeneinander
+- 💡 Lokale Volltext-Suche im IndexedDB-Cache (Offline-Search)
+- 💡 Browser-Extension für Quick-Search aus der Adresszeile
 
 ---
 
-Letzte Aktualisierung: 2026-05-25
+Letzte Aktualisierung: 2026-05-28
