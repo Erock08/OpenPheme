@@ -77,23 +77,6 @@ src/
 └── router/       useHashRoute.js
 ```
 
-**Why so small?** GDELT does the data heavy lifting; OpenPheme is a pure presentation
-layer. Three build decisions that matter:
-
-1. **Cache strategy.** GDELT enforces 1 request per 5 seconds. Every API response
-   lands in an in-memory cache (5 min TTL) and is mirrored to IndexedDB in parallel,
-   so even a reload comes out of cache. Empty responses are deliberately not cached —
-   they're often transient (rate limit, brief index gap), and a stale `[]` would
-   poison the UX for the next half hour.
-2. **Stale-while-revalidate.** When filters change, the existing result list stays
-   visible and a subtle refresh indicator shows the background fetch — no skeleton
-   flash.
-3. **Deferred secondary calls.** Timeline and aggregated tone are fetched only after
-   the article list has landed. Time-to-first-content drops by ~30–50%.
-
-Details in [`src/services/gdelt.js`](src/services/gdelt.js) and
-[`src/hooks/useGdelt.js`](src/hooks/useGdelt.js).
-
 ## Contributing
 
 Issues and PRs welcome. Please skim [CONTRIBUTING.md](CONTRIBUTING.md) and the
