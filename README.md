@@ -88,19 +88,16 @@ patch updates; major bumps are done manually.
 
 ## Acknowledgements
 
-OpenPheme started as an experiment in how far you can get with an AI pair-programming
-partner and an AI design tool:
+The codebase was built with [**Claude Code**](https://claude.com/claude-code) as the
+pair-programming partner. The visual identity — Bauhaus-editorial layout, color
+palette, and the Pheme mark — was prototyped in
+[**Claude Design**](https://claude.com/product/claude-design) and then ported to
+React and Tailwind.
 
-- **[Claude Code](https://claude.com/claude-code)** was the dev partner — from Vite
-  bootstrapping through GDELT integration to IndexedDB caching and the CI pipeline.
-- **[Claude Design](https://claude.com/product/claude-design)** was the prototyping
-  environment — the entire Bauhaus-editorial look was iterated there (two design
-  bundles) and then ported to React + Tailwind. The Pheme mark (folders + herald
-  trumpet) came from there as well.
-
-> This work uses data from The GDELT Project™
-> ([gdeltproject.org](https://www.gdeltproject.org/)). GDELT data is freely usable
-> with attribution; article links lead directly to the original sources.
+> This work uses data from The GDELT Project™ — visit
+> [gdeltproject.org](https://www.gdeltproject.org/) for more information. GDELT data
+> is freely usable with attribution; article links lead directly to the original
+> publishers.
 
 ## License
 
