@@ -88,11 +88,10 @@ patch updates; major bumps are done manually.
 
 ## Acknowledgements
 
-The codebase was built with [**Claude Code**](https://claude.com/claude-code) as the
-pair-programming partner. The visual identity — Bauhaus-editorial layout, color
-palette, and the Pheme mark — was prototyped in
-[**Claude Design**](https://claude.com/product/claude-design) and then ported to
-React and Tailwind.
+- [**Claude Code**](https://claude.com/claude-code) — used while building the application.
+- [**Claude Design**](https://claude.com/product/claude-design) — used to design the
+  Bauhaus-editorial interface, color palette, and the Pheme mark before implementing
+  them in React and Tailwind.
 
 > This work uses data from The GDELT Project™ — visit
 > [gdeltproject.org](https://www.gdeltproject.org/) for more information. GDELT data
