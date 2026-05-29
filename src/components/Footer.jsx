@@ -38,14 +38,14 @@ export default function Footer() {
   ]
 
   return (
-    <footer className="border-t-[1.5px] border-ink bg-ink text-paper mt-[60px]">
+    <footer className="border-t-[1.5px] border-ink bg-panel text-panel-fg mt-[60px]">
       <div className="mx-auto max-w-[1440px] grid grid-cols-1 md:grid-cols-[1.6fr_1fr_1fr_1fr] gap-8 items-start p-[40px_28px_24px]">
         <div>
           <div className="flex items-center gap-3 mb-3.5">
             <PhemeLogo size={44} onDark />
-            <span className="font-serif text-[22px] text-paper">OpenPheme</span>
+            <span className="font-serif text-[22px] text-panel-fg">OpenPheme</span>
           </div>
-          <p className="text-[13px] leading-[1.55] text-paper/70 max-w-[320px] m-0">
+          <p className="text-[13px] leading-[1.55] text-panel-fg/70 max-w-[320px] m-0">
             {t.footerTagline}
           </p>
         </div>
@@ -53,7 +53,7 @@ export default function Footer() {
           <Col key={c.title} {...c} />
         ))}
       </div>
-      <div className="border-t border-paper/20 px-7 py-4 flex justify-between items-center font-mono text-[11px] tracking-[0.6px] text-paper/60">
+      <div className="border-t border-panel-fg/20 px-7 py-4 flex justify-between items-center font-mono text-[11px] tracking-[0.6px] text-panel-fg/60">
         <span>v0.2.0 · {APP_NAME}</span>
         <span>powered by GDELT 2.1 · MIT · {new Date().getFullYear()}</span>
       </div>
