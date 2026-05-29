@@ -7,6 +7,7 @@ import HomeScreen from './screens/HomeScreen.jsx'
 import ResultsScreen from './screens/ResultsScreen.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { LangProvider, useT } from './i18n/LangProvider.jsx'
+import { ThemeProvider } from './theme/ThemeProvider.jsx'
 import { useHashRoute, searchPath, topicPath } from './router/useHashRoute.js'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts.js'
 import { useIdlePrefetchTopics } from './hooks/useIdlePrefetch.js'
@@ -185,9 +186,11 @@ function StocksFallback() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <LangProvider>
-        <AppInner />
-      </LangProvider>
+      <ThemeProvider>
+        <LangProvider>
+          <AppInner />
+        </LangProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   )
 }

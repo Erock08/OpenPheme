@@ -1,6 +1,7 @@
 import { Github } from 'lucide-react'
 import PhemeLogo from './PhemeLogo.jsx'
 import LangPicker from './LangPicker.jsx'
+import ThemeToggle from './ThemeToggle.jsx'
 import { useT } from '../i18n/LangProvider.jsx'
 import { REPO_URL, REPO_LABEL } from '../config.js'
 
@@ -49,6 +50,7 @@ export default function Header({ onLogo, route, onNav }) {
           })}
 
           <LangPicker />
+          <ThemeToggle />
 
           <a
             href={`${REPO_URL}/wiki`}

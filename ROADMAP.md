@@ -32,9 +32,9 @@ Status: ✅ released · 🟡 in Arbeit · ⚪️ geplant · 💡 Idee
 
 ## v0.3 — Komfort II
 
+- ✅ Dark-Mode-Toggle im Header (Sonne/Mond, respektiert `prefers-color-scheme`, persistent)
 - ⚪️ Suchhistorie im LocalStorage (letzte 10 Anfragen als Chips unter der Suchleiste)
 - ⚪️ Paginierung — Lade-mehr-Button für > 15 Treffer
-- ⚪️ Dark-Mode-Toggle im Header (Ink-on-Cream invertiert)
 - ⚪️ URL-Sync für Filter — Filter-Zustand im Hash mitführen, damit Such-States teilbar sind
 - ⚪️ Self-Hosting der Fonts (statt Google Fonts) für strengere CSP
 - ⚪️ Echte Marktdaten im Stocks-Reiter (Finnhub, Twelve Data, Alpha Vantage …)

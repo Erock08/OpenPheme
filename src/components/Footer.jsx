@@ -64,7 +64,7 @@ export default function Footer() {
 function Col({ title, links }) {
   return (
     <div>
-      <div className="font-mono text-[11px] tracking-[1.6px] uppercase text-paper/50 mb-3.5">
+      <div className="font-mono text-[11px] tracking-[1.6px] uppercase text-panel-fg/50 mb-3.5">
         {title}
       </div>
       <ul className="list-none p-0 m-0 flex flex-col gap-2">
@@ -74,7 +74,7 @@ function Col({ title, links }) {
               href={l.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-paper no-underline text-[14px] hover:underline underline-offset-4"
+              className="text-panel-fg no-underline text-[14px] hover:underline underline-offset-4"
             >
               {l.label}
             </a>

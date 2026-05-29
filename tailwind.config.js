@@ -14,6 +14,10 @@ export default {
         yellow: 'rgb(var(--yellow-rgb) / <alpha-value>)',
         cream: 'rgb(var(--cream-rgb) / <alpha-value>)',
         paper: 'rgb(var(--paper-rgb) / <alpha-value>)',
+        page: 'rgb(var(--page-rgb) / <alpha-value>)',
+        // Immer-dunkle Panels (Footer, Ticker) — flippen nicht mit dem Theme.
+        panel: 'rgb(var(--panel-rgb) / <alpha-value>)',
+        'panel-fg': 'rgb(var(--panel-fg-rgb) / <alpha-value>)',
         ink: 'rgb(var(--ink-rgb) / <alpha-value>)',
         'ink-2': 'rgb(var(--ink-2-rgb) / <alpha-value>)',
         muted: 'rgb(var(--muted-rgb) / <alpha-value>)',

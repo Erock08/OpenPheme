@@ -12,17 +12,25 @@
      2. `--x` als fertige `rgb(...)`-Farbe — direkt in inline-styles
         und SVG-Attributen verwendbar (`fill="var(--ink)"`).
 
-   Palette austauschen → nur die RGB-Tupel in :root ändern. Der Rest
-   ergibt sich automatisch.
+   Themes:
+     - Light = :root
+     - Dark  = html[data-theme="dark"] (überschreibt nur die Tupel)
+
+   `--ink` / `--paper` flippen zwischen den Themes (Karten, Buttons).
+   `--panel*` bleiben in BEIDEN Themes dunkel (Footer, Ticker) —
+   ein dunkler Footer soll auch im Dark Mode dunkel bleiben.
+   `--page` ist der Body-Hintergrund (im Dark Mode dunkler als die
+   Karten, damit Karten leicht „schweben").
 ------------------------------------------------------------------ */
 :root {
-  /* RGB-Tupel (für Tailwind) */
+  /* RGB-Tupel — Light */
   --blue-rgb: 35 71 229;        /* #2347E5 */
   --blue-ink-rgb: 23 52 184;    /* #1734B8 */
   --red-rgb: 230 57 70;         /* #E63946 */
   --yellow-rgb: 244 196 48;     /* #F4C430 */
   --cream-rgb: 244 239 230;     /* #F4EFE6 */
   --paper-rgb: 250 247 239;     /* #FAF7EF */
+  --page-rgb: 250 247 239;      /* #FAF7EF — Body-BG */
   --ink-rgb: 10 10 10;          /* #0A0A0A */
   --ink-2-rgb: 26 26 26;        /* #1A1A1A */
   --muted-rgb: 107 104 100;     /* #6B6864 */
@@ -31,6 +39,16 @@
   --neu-rgb: 107 104 100;       /* #6B6864 */
   --neg-rgb: 196 43 58;         /* #C42B3A */
 
+  /* Immer-dunkle Panels (Footer, Ticker) — in beiden Themes gleich */
+  --panel-rgb: 10 10 10;        /* #0A0A0A */
+  --panel-fg-rgb: 250 247 239;  /* #FAF7EF */
+
+  /* Skeleton-Shimmer-Stops */
+  --skel-a: rgb(10 10 10 / 0.06);
+  --skel-b: rgb(10 10 10 / 0.12);
+
+  color-scheme: light;
+
   /* Fertige Farben (für inline styles + SVG) */
   --blue: rgb(var(--blue-rgb));
   --blue-ink: rgb(var(--blue-ink-rgb));
@@ -38,6 +56,7 @@
   --yellow: rgb(var(--yellow-rgb));
   --cream: rgb(var(--cream-rgb));
   --paper: rgb(var(--paper-rgb));
+  --page: rgb(var(--page-rgb));
   --ink: rgb(var(--ink-rgb));
   --ink-2: rgb(var(--ink-2-rgb));
   --muted: rgb(var(--muted-rgb));
@@ -45,10 +64,39 @@
   --pos: rgb(var(--pos-rgb));
   --neu: rgb(var(--neu-rgb));
   --neg: rgb(var(--neg-rgb));
+  --panel: rgb(var(--panel-rgb));
+  --panel-fg: rgb(var(--panel-fg-rgb));
 
   /* Linien + Konturen */
   --line: rgb(var(--ink-rgb) / 0.12);
   --line-strong: rgb(var(--ink-rgb) / 0.85);
+}
+
+/* ===== DARK MODE ===== */
+html[data-theme='dark'] {
+  --blue-rgb: 92 121 246;       /* #5C79F6 — heller für Kontrast auf Dunkel */
+  --blue-ink-rgb: 61 91 224;    /* #3D5BE0 */
+  --red-rgb: 255 91 102;        /* #FF5B66 */
+  --yellow-rgb: 244 196 48;     /* #F4C430 — unverändert */
+  --cream-rgb: 38 38 46;        /* #26262E */
+  --paper-rgb: 26 26 32;        /* #1A1A20 — Karten-Oberfläche */
+  --page-rgb: 16 15 19;         /* #100F13 — Body-BG, dunkler als Karten */
+  --ink-rgb: 236 231 219;       /* #ECE7DB — heller Text */
+  --ink-2-rgb: 199 195 186;     /* #C7C3BA */
+  --muted-rgb: 144 140 132;     /* #908C84 */
+  --muted-2-rgb: 111 108 102;   /* #6F6C66 */
+  --pos-rgb: 74 190 133;        /* #4ABE85 */
+  --neu-rgb: 144 140 132;       /* #908C84 */
+  --neg-rgb: 255 107 116;       /* #FF6B74 */
+
+  /* Panels bleiben dunkel (minimal tiefer als im Light Mode) */
+  --panel-rgb: 7 7 10;          /* #07070A */
+  --panel-fg-rgb: 244 239 230;  /* #F4EFE6 */
+
+  --skel-a: rgb(236 231 219 / 0.05);
+  --skel-b: rgb(236 231 219 / 0.12);
+
+  color-scheme: dark;
 }
 
 @layer base {
@@ -56,11 +104,13 @@
   body {
     margin: 0;
     padding: 0;
-    background: var(--paper);
+    background: var(--page);
     color: var(--ink);
     font-family: 'Space Grotesk', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* Sanfter Übergang beim Theme-Wechsel */
+    transition: background-color 0.3s ease, color 0.3s ease;
   }
   body {
     min-height: 100vh;
@@ -99,19 +149,20 @@
     transform: translateY(-1px);
   }
 
-  /* Schimmer-Animation für Skeleton-Karten */
+  /* Schimmer-Animation für Skeleton-Karten — Theme-abhängige Stops */
   .pheme-skeleton {
     background: linear-gradient(
       90deg,
-      rgb(var(--ink-rgb) / 0.06) 0%,
-      rgb(var(--ink-rgb) / 0.12) 50%,
-      rgb(var(--ink-rgb) / 0.06) 100%
+      var(--skel-a) 0%,
+      var(--skel-b) 50%,
+      var(--skel-a) 100%
     );
     background-size: 800px 100%;
     animation: pheme-shimmer 1.4s linear infinite;
   }
 
-  /* Native Select-Pfeil ausblenden, eigener Pfeil via Hintergrundbild */
+  /* Native Select-Pfeil ausblenden, eigener Pfeil via Hintergrundbild.
+     Im Dark Mode wird der Pfeil unten heller gefärbt. */
   .pheme-select {
     appearance: none;
     -webkit-appearance: none;
@@ -120,6 +171,12 @@
     background-repeat: no-repeat;
     background-position: right center;
   }
+}
+
+/* Heller Select-Pfeil im Dark Mode (außerhalb @layer, damit die
+   Spezifität die Basis-Regel sicher überschreibt). */
+html[data-theme='dark'] .pheme-select {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' stroke='%23ECE7DB' stroke-width='1.5' fill='none'/></svg>");
 }
 
 @keyframes pheme-shimmer {
